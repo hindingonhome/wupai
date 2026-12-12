@@ -12,22 +12,37 @@ async function ring(locator,color){
   });
   assert.deepEqual([style,width,paint],['solid','2px',color]);
 }
-async function selectionPixels(page,input,color){
-  const png=(await input.screenshot({caret:'initial'})).toString('base64');
-  return page.evaluate(async({png,color})=>{
-    const image=new Image();image.src='data:image/png;base64,'+png;await image.decode();
-    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
-    const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
-    const {data}=ctx.getImageData(0,0,image.width,image.height);
+async function selectionPixels(page,input,color,forced){
+  const capture=async()=>(await input.screenshot({caret:'hide'})).toString('base64');
+  const png=await capture();
+  // System Highlight may be translucent. Compare the painted selection against
+  // the same focused field without a selection, keeping exact RGB checks for app themes.
+  let plain;
+  if(forced){
+    await input.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
+    plain=await capture();
+    await input.evaluate(el=>el.select());
+  }
+  return page.evaluate(async({png,plain,color})=>{
+    async function read(source){
+      const image=new Image();image.src='data:image/png;base64,'+source;await image.decode();
+      const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+      const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+      return ctx.getImageData(0,0,image.width,image.height);
+    }
+    const image=await read(png),{data}=image;
+    const baseline=plain && (await read(plain)).data;
     const [r,g,b]=color.match(/[\d.]+/g).map(Number);
     let count=0;
     // Exclude the focus ring, field border and rounded corners.
     for(let y=4;y<image.height-4;y++)for(let x=4;x<image.width-4;x++){
       const i=4*(y*image.width+x);
-      if(data[i]===r && data[i+1]===g && data[i+2]===b)count++;
+      if(baseline){
+        if(Math.max(...[0,1,2].map(c=>Math.abs(data[i+c]-baseline[i+c])))>32)count++;
+      }else if(data[i]===r && data[i+1]===g && data[i+2]===b)count++;
     }
     return count;
-  },{png,color});
+  },{png,plain,color});
 }
 async function check(page,theme,language,forced=false){
   const caption=page.locator('#caption-name'),input=page.locator('#caption-editor');
@@ -78,7 +93,8 @@ async function check(page,theme,language,forced=false){
   await ring(input,colors.ring);
   assert.equal(state.forced,'auto');
   if(!forced){assert.equal(state.caret,colors.ring);assert.equal(state.accent,colors.ring);}
-  const pixels=await selectionPixels(page,input,colors.ring);assert.ok(pixels>150,'selection appears in the actual input screenshot');
+  const pixels=await selectionPixels(page,input,colors.ring,forced);
+  assert.ok(pixels>150,`selection must be visible in the screenshot (ring ${colors.ring}, pixels ${pixels})`);
   if(output){
     await fs.mkdir(output,{recursive:true});
     await page.locator('.nav-inner').screenshot({path:path.join(output,'focus-theme-'+(forced?'forced':theme)+'.png'),caret:'initial'});
