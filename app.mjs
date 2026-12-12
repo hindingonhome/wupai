@@ -1,159 +1,264 @@
-import {popovers} from './popovers.mjs';
-import {createTextureExports} from './texture-export.mjs';
-import {ObjectPatterns,defaultPatterns} from './object-patterns.mjs';
-import {TextureCatalog,textureColors} from './texture-catalog.mjs';
-import {initTextureStudio} from './texture-studio.mjs';
-import {initDisclosures} from './disclosure.mjs';
-import {initExportLocation,saveToBrowserDirectory} from './export-location.mjs';
-import {styleSwatch} from './swatch-style.mjs';
-import {DesignHistory} from './design-history.mjs';
-import {initSurfaceEditor} from './surface-editor.mjs';
-import {SURFACE_PALETTES} from './surface-palette.mjs';
-import {DESIGN_SETTING_KEYS,validateWork} from './work-project.mjs';
-import {initWorksUI} from './works-ui.mjs';
-import {initCollectionUI} from './collection-ui.mjs';
-import {initPreferences} from './preferences.mjs';
-import {initHelp} from './help.mjs';
-import {initLightingControls} from './lighting.mjs';
-import {DensityMemory} from './density-memory.mjs';
-import {initExportMenu} from './export-menu.mjs';
-import {PAINT_FINISH} from './paint-finish.mjs';
-import {initVaseTextures} from './vase-textures.mjs';
-import {FRUIT_PROFILES} from './fruit-profiles.mjs';
-import {initAppearance} from './appearance.mjs';
+import {initCaptionEditor} from './caption-editor.mjs';
+import {initPartEditor} from './part-editor.mjs';
+import {initMeasurements} from './measurement-ui.mjs';
 import {GalleryViewer} from './viewer.mjs';
-import {processedCanvas,mirroredCanvas} from './texture.mjs';
-import {ARTIFACTS,artifactById} from './artifact-library.mjs';
-initHelp();
-const $=id=>document.getElementById(id),status=(message,error=false)=>{$('status').textContent=message;$('status').classList.toggle('error',error);};
-let storage;try{storage=localStorage;}catch{}const densities=new DensityMemory(storage),objectPatterns=new ObjectPatterns(storage),textureCatalog=new TextureCatalog();
-let library,designHistory,surfaceEditor,currentImported,textureStudio;
-let viewer,source,result,textureToken=0,hasUV=true,kind='vase',activeSurface='orange';
-const builtinImages=new Map(),preparedImages=new WeakMap(),mirroredImages=new WeakMap();
-function builtinImage(path){if(!builtinImages.has(path))builtinImages.set(path,(async()=>{const image=new Image();image.src=globalThis.MUSEUM_ASSETS?.[path]||path;await image.decode();return image;})().catch(error=>{builtinImages.delete(path);throw error;}));return builtinImages.get(path);}
-function preparedImage(image){if(!preparedImages.has(image))preparedImages.set(image,processedCanvas(image,0));return preparedImages.get(image);}
+import {initCollectionUI} from './collection-ui.mjs';
+import {makeLibraryPreview} from './library-preview.mjs';
+import {modelPreviewFile} from './model-formats.mjs';
+import {popovers} from './popovers.mjs';
+import {initHelp} from './help.mjs';
+import {initAppearance} from './appearance.mjs';
+import {initLightingControls} from './lighting.mjs';
+import {initPreferences} from './preferences.mjs';
+import {initDisclosures} from './disclosure.mjs';
+import {initModelExports} from './export-menu.mjs';
+import {initExportLocation,saveToBrowserDirectory} from './export-location.mjs';
+import {initWorksUI} from './works-ui.mjs';
+import {legacyDescriptor,recoverLegacyModel,requestLegacyFile} from './legacy-work.mjs';
 
+initHelp(()=>popovers.open('view'));
+const $=id=>document.getElementById(id);
+function status(text,error=false) {
+ $('status').textContent=text;
+ $('status').classList.toggle('error',error);
+}
+async function download(url,name) {
+ if(globalThis.wupaiDesktop)return wupaiDesktop.download(url,name);
+ if(globalThis.QIWU_NATIVE_DOWNLOAD)return QIWU_NATIVE_DOWNLOAD(url,name);
+ const saved=await saveToBrowserDirectory(url,name);
+ if(saved)return saved;
+ const link=document.createElement('a');link.href=url;link.download=name;link.click();
+}
 
-function mark(parent,key,value){document.querySelectorAll(`#${parent} [data-${key}]`).forEach(el=>el.classList.toggle('selected',el.dataset[key]===value));}
-function loading(on){$('loading').hidden=!on;}
-function finishEditable(){mark('finishes','finish','porcelain');viewer.settings.original=false;}
-function displayInfo(info,name,description,label){for(const id of ['object-title','object-description','caption-name'])$(id).removeAttribute('data-user-content');hasUV=info.hasUV;$('projection').disabled=kind==='plate';$('projection').options[0].textContent=kind==='plate'?'盘子顶面 · 平面投射':'模型 UV · 保留纹样方向';if(!hasUV){$('projection').value='triplanar';viewer.updateMaterial({projection:'triplanar'});} $('object-title').textContent=name;$('object-description').textContent=description;$('caption-name').textContent=label;finishEditable();status(hasUV?'拖动环绕器物，或展开“材质与纹样”导入贴图。':'模型缺少 UV，已改用三平面投射。');}
-let selectionRequest=0;
-function rememberObject(){if(viewer?.root&&viewer.currentKind===kind&&!viewer.switching&&!designHistory?.busy){objectPatterns.remember(kind,{id:activeSurface,settings:viewer.settings});}}
-async function applyObjectPattern(saved,target,request){
- if(saved?.id.startsWith('custom:')&&!textureCatalog.get(saved.id))saved=null;
- const id=saved?.id||defaultPatterns(target)[0]||'none';textureToken++;source=result=null;viewer.setTexture(null);viewer.updateMaterial({fruitFlow:false,mangoLacquer:false,lacquerVase:false,solid:false,original:false,vaseProfile:null,fruitProfile:null,paletteId:'original',repeat:1,angle:0,offsetX:0,offsetY:0,color:'#ffffff',roughness:PAINT_FINISH.roughness,metalness:0,projection:hasUV?'uv':'triplanar'});activeSurface=id;
- if(id.startsWith('vase-profile:'))await applyVaseProfile(id.slice(13));else if(id==='copper'||id==='gold')setSolid(id);else if(id==='lacquer')await lacquerTexture();else if(id.startsWith('custom:')&&textureCatalog.get(id)){const entry=textureCatalog.get(id);await importTexture(new File([entry.blob],entry.name,{type:'image/png'}),entry);}else if(['orange','production','production-green','apple-green'].includes(id)){await applyVaseProfile(id==='production'?(FRUIT_PROFILES[target+'-production']?target+'-production':'mango-production'):id==='production-green'?'apple-green-production':id==='apple-green'?'apple-green':(FRUIT_PROFILES[target]?target:'mango'));}else{activeSurface='none';viewer.updateMaterial({original:target.startsWith('custom:')});markPattern('none');$('texture-name').textContent=target.startsWith('custom:')?'原材质':'尚未导入贴图';$('export-texture').disabled=true;preview(null,'original-preview');preview(null,'result-preview');}
- if(kind!==target||request!==selectionRequest)return;
- if(saved?.settings)await restoreDesign({...captureDesign(),settings:{...viewer.settings,...saved.settings,projection:hasUV?(saved.settings.projection||'uv'):'triplanar'}});
- restoreDensity();syncFruitSwatches();
-}
-async function selectArtifact(selected,preservePanel=false){rememberObject();const saved=objectPatterns.read(selected),request=++selectionRequest;textureToken++;viewer.switching=true;designHistory?.reset();loading(true);try{const info=await viewer.select(selected);if(!info||request!==selectionRequest)return;kind=selected;currentImported=null;library?.setCurrentDefault();mark('artifacts','kind',kind);const item=artifactById(kind);displayInfo(info,item.name,item.description,item.name);document.querySelectorAll('[data-kind]').forEach(b=>{b.classList.toggle('selected',b.dataset.kind===kind);b.setAttribute('aria-pressed',String(b.dataset.kind===kind));});if(!preservePanel)panel(null,false);await applyObjectPattern(saved,kind,request);}catch(e){status('展品加载失败：'+e.message,true);}finally{if(request===selectionRequest){viewer.switching=false;viewer.dirty=true;loading(false);rememberObject();}}}
-function preview(canvas,id){const dst=$(id),ctx=dst.getContext('2d');ctx.clearRect(0,0,dst.width,dst.height);if(!canvas)return;const r=Math.min(dst.width/canvas.width,dst.height/canvas.height),w=canvas.width*r,h=canvas.height*r;ctx.drawImage(canvas,(dst.width-w)/2,(dst.height-h)/2,w,h);}
-function applyImage(){
- if(!source)return;viewer.settings.vaseProfile=null;$('repeat').disabled=false;if(!activeSurface.startsWith('custom:'))activeSurface='custom';viewer.updateMaterial({fruitFlow:false,mangoLacquer:false,lacquerVase:false,original:false,solid:false,metalness:0,roughness:PAINT_FINISH.roughness});if(kind==='plate')result=source;else{if(!mirroredImages.has(source))mirroredImages.set(source,mirroredCanvas(source,true));result=mirroredImages.get(source);}viewer.setTexture(result);finishEditable();preview(source,'original-preview');preview(result,'result-preview');$('result-caption').textContent=kind==='plate'?'顶面平面投射':'镜像连续纹样';$('export-texture').disabled=false;status('纹样已连续铺贴，无叠加融合。');
-}
-async function collectTexture(input){try{return await textureCatalog.add(input);}catch{const entry=await textureCatalog.add(input,{sessionOnly:true});notify('纹样仅在当前会话保留，请保存作品或导出 PNG。',true);return entry;}}
-async function importTexture(file,existing,metadata={}){
- if(!file)return false;const token=++textureToken,owner=kind;
- if(!/\.(png|jpe?g|webp)$/i.test(file.name)){status('请选择 PNG、JPG 或 WebP 图片。',true);return;}if(file.size>30*1024*1024){status('图片超过 30 MB，请压缩后导入。',true);return;}
- const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();if(token!==textureToken||(existing&&textureCatalog.get(existing.id)!==existing))return false;if(img.width*img.height>80e6)throw new Error('图片像素过大，请缩小至 8192×8192 以内');const prepared=processedCanvas(img,0,true),entry=existing||await collectTexture({name:file.name,origin:metadata.origin,blob:await imageBlob(prepared),colors:textureColors(prepared)});if(token!==textureToken||owner!==kind)return false;resetPalette();activeSurface=entry.id;source=prepared;objectPatterns.bind(owner,entry.id);$('texture-name').dataset.userContent='';$('texture-name').textContent=`${file.name} · ${img.width} × ${img.height} / ${source.width} × ${source.height}`;applyImage();markPattern('none');syncFruitSwatches();restoreDensity();rememberObject();if(!entry.persisted)notify('纹样仅在当前会话保留，请保存作品或导出 PNG。',true);return true;}catch(e){status('图片读取失败：'+e.message,true);return false;}finally{URL.revokeObjectURL(url);$('texture-file').value='';}
-}
-async function download(url,name){if(globalThis.wupaiDesktop)return globalThis.wupaiDesktop.download(url,name);if(globalThis.QIWU_NATIVE_DOWNLOAD)return globalThis.QIWU_NATIVE_DOWNLOAD(url,name);const saved=await saveToBrowserDirectory(url,name);if(saved)return saved;const a=document.createElement('a');a.href=url;a.download=name;a.click();}
-try{viewer=new GalleryViewer($('viewport'),status);}catch(e){loading(false);$('loading').textContent='无法创建三维预览，请开启浏览器硬件加速。';loading(true);status('WebGL 初始化失败：'+e.message,true);throw e;}
+let viewer,partEditor;
+try{viewer=new GalleryViewer($('viewport'),status);}
+catch(error){globalThis.MUSEUM_BOOT?.fail(error);throw error;}
+viewer.measurementOverlay=initMeasurements(viewer,()=>library);
 initLightingControls(viewer);
-const drawers={model:['story-panel','about-toggle'],lab:['workbench','lab-toggle'],fruit:['fruit-panel','fruit-toggle'],view:['view-panel','view-toggle']};
+const appearance=initAppearance(viewer);
+const drawers={part:['part-panel','new-part-toggle'],fruit:['fruit-panel','fruit-toggle'],view:['view-panel','view-toggle']};
 for(const [id] of Object.values(drawers))$('site-header').append($(id));
-const fitDrawers=()=>{const bottom=Math.min(innerHeight-12,...[...document.querySelectorAll('.object-controls,#capture')].map(el=>el.getBoundingClientRect().top-12));for(const [id]of Object.values(drawers)){const element=$(id);if(!element.hidden)element.style.maxHeight=Math.max(100,bottom-element.getBoundingClientRect().top)+'px';}};
-const syncDrawers=()=>{const open=Object.keys(drawers).some(key=>popovers.isOpen(key));$('drawer-shade').hidden=!open;document.body.classList.toggle('drawer-open',open);fitDrawers();};
-function panel(which,open){if(open)popovers.open(which);else for(const key of Object.keys(drawers))popovers.close(key);}
-for(const [key,[id,button]]of Object.entries(drawers)){
- popovers.register(key,{element:$(id),trigger:$(button),hover:true,show:()=>{$(id).hidden=false;syncDrawers();},hide:()=>{$(id).hidden=true;syncDrawers();}});
- $(button).onclick=()=>popovers.toggle(key);
-}
-for(const [id,key]of [['close-lab','lab'],['close-story','model'],['close-view','view'],['close-fruit','fruit']])$(id).onclick=()=>popovers.close(key,{restoreFocus:true});
-$('drawer-shade').onclick=()=>panel(null,false);
-$('help-open').addEventListener('click',()=>popovers.closeAll());
-window.addEventListener('resize',()=>requestAnimationFrame(fitDrawers));
-const textureFiles=new Map();
-function rememberFile(map,file,container,onSelect){map.set(file.name,file);const host=$(container);host.replaceChildren();for(const [name,item] of map){const button=document.createElement('button');button.textContent=name;button.dataset.userContent='';button.title=name;button.onclick=()=>editSurface(()=>onSelect(item));host.append(button);}}
-function collectionButton(item){const button=document.createElement('button');button.dataset.kind=item.id;button.className='collection-item';const image=document.createElement('img');image.alt='';image.src=globalThis.MUSEUM_ASSETS?.[item.thumbnail]||item.thumbnail;const label=document.createElement('span');label.textContent=item.name;button.append(image,label);button.onclick=async()=>{button.classList.add('pending');button.setAttribute('aria-busy','true');try{await selectArtifact(item.id);}finally{button.classList.remove('pending');button.removeAttribute('aria-busy');}};return button;}
-for(const item of ARTIFACTS)$(item.category==='fruit'?'built-in-fruit':'built-in-objects').append(collectionButton(item));
-$('built-in-fruit').append($('fruit-file').closest('label'));
-$('built-in-objects').append($('model-file').closest('label'));
-async function loadModel(file,category='objects',metadata){if(!file)return false;rememberObject();const request=++selectionRequest;textureToken++;loading(true);viewer.switching=true;try{const info=await viewer.importModel(file,metadata?.id);if(!info)return false;kind=metadata?'custom:'+metadata.id:'custom';currentImported={file,metadata};designHistory?.reset();viewer.settings.paletteId='original';document.querySelectorAll('[data-kind]').forEach(b=>{b.classList.remove('selected');b.setAttribute('aria-pressed','false');});activeSurface='none';textureToken++;source=result=null;viewer.setTexture(null);displayInfo(info,metadata?.name||file.name.replace(/\.[^.]+$/,''),metadata?.description||'导入模型后可在解锁状态编辑名称和说明。',metadata?.name||file.name.replace(/\.[^.]+$/,''));for(const id of ['object-title','object-description','caption-name'])$(id).dataset.userContent='';viewer.updateMaterial({fruitFlow:false,mangoLacquer:false,lacquerVase:false,solid:false,original:true});mark('finishes','finish','original');markPattern('none');preview(null,'original-preview');preview(null,'result-preview');$('export-texture').disabled=true;$('texture-name').removeAttribute('data-user-content');$('texture-name').textContent='原材质';$('projection').value=viewer.settings.projection;panel(null,false);await applyObjectPattern(objectPatterns.read(kind),kind,request);return true;}catch(err){status('模型导入失败，保留当前展品：'+err.message,true);return false;}finally{viewer.switching=false;viewer.dirty=true;loading(false);}}
-$('texture-file').onchange=e=>{const file=e.target.files[0];return editSurface(()=>importTexture(file));};
-const drop=$('dropzone');drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('texture-file').click();}};
-['dragenter','dragover'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('dragover');}));['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('dragover');if(type==='drop'){const file=e.dataTransfer.files[0];editSurface(()=>importTexture(file));}}));
-
-function markPattern(name){document.querySelectorAll('[data-vase-profile]').forEach(b=>b.setAttribute('aria-pressed','false'));document.querySelectorAll('[data-pattern],[data-friend],[data-surface],[data-apple-green],[data-production],[data-production-green],[data-lacquer]').forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.surface||button.dataset.pattern||(button.dataset.lacquer?'lacquer':button.dataset.productionGreen?'production-green':button.dataset.production?'production':button.dataset.appleGreen?'apple-green':'orange'))===name)));}
-async function friendTexture(format='png',generic=false){
- $('texture-name').removeAttribute('data-user-content');
- viewer.settings.vaseProfile=null;activeSurface='orange';markPattern('orange');
- if(!generic&&kind==='peach')return applyProduction();
- if(!generic&&kind==='mango'){textureToken++;viewer.useMangoAtlas();$('repeat').value='1';$('repeat-value').textContent='1';$('texture-name').textContent='芒果 · 橙金大漆肌理';source=result=null;preview(null,'original-preview');preview(null,'result-preview');$('export-texture').disabled=true;syncFruitSwatches();restoreDensity();return;}
- if(!generic&&artifactById(kind)?.surface==='fruit-flow'){
-  textureToken++;viewer.setTexture(null);const profile=FRUIT_PROFILES[kind];viewer.updateMaterial({fruitFlow:true,mangoLacquer:false,fruitProfile:kind,solid:false,color:'#ffffff',roughness:PAINT_FINISH.roughness,metalness:0,repeat:1,original:false});$('repeat').value='1';$('repeat-value').textContent='1';$('texture-name').textContent=profile.name+'专用纹样'+(kind==='peach'?' · 粉红米白试配':'');source=result=null;preview(null,'original-preview');preview(null,'result-preview');$('export-texture').disabled=true;status('已应用'+profile.name+'专用配色与露铜遮罩。');syncFruitSwatches();restoreDensity();return;
+function fitDrawers(){
+ const home=document.body.classList.contains('library-home');
+ const navigation=$('view-navigation').getBoundingClientRect(),rail=document.querySelector('.gallery-console'),actions=rail.getBoundingClientRect();
+ if(!home){
+  const toolbar=$('viewer-toolbar'),left=toolbar.getBoundingClientRect().left;
+  toolbar.style.setProperty('--viewer-popup-room',Math.max(0,navigation.top-actions.top-12)+'px');
+  toolbar.style.setProperty('--viewer-popup-width',Math.max(0,actions.left-left-8)+'px');
  }
- viewer.updateMaterial({fruitFlow:false,mangoLacquer:false,solid:false,lacquerVase:false});
- const token=++textureToken,path=`./assets/friend/orange-gold.${format}`;
- try{const img=await builtinImage(path);if(token!==textureToken)return;source=preparedImage(img);$('texture-name').textContent=`橙金纹样 · ${img.width} × ${img.height}`;$('texture-mode').value='generated';const projection=hasUV?'uv':'triplanar';$('projection').value=projection;$('repeat').value='1';$('repeat-value').textContent='1';$('base-color').value='#ffffff';$('color-value').textContent='#ffffff';$('roughness').value=String(PAINT_FINISH.roughness);$('roughness-value').textContent=PAINT_FINISH.roughness.toFixed(2);viewer.updateMaterial({repeat:1,projection,color:'#ffffff',roughness:PAINT_FINISH.roughness});applyImage();activeSurface=kind==='vase'?'vase-profile:mango':'orange';if(kind==='vase'){viewer.settings.vaseProfile='mango';markPattern('none');document.querySelectorAll('[data-vase-profile=mango]').forEach(b=>b.setAttribute('aria-pressed','true'));}restoreDensity();}catch(e){status('橙金纹样加载失败：'+e.message,true);}
+ const occupied=[home?actions:navigation].filter(box=>box.height);
+ for(const [id]of Object.values(drawers)){
+  const el=$(id);
+  if(el.hidden||el.parentElement!==$('site-header'))continue;
+  const box=el.getBoundingClientRect();
+  const bottom=Math.min(innerHeight-12,...occupied.filter(r=>r.right>box.left && r.left<box.right).map(r=>r.top-12));
+  el.style.maxHeight=Math.max(100,bottom-box.top)+'px';
+ }
 }
-function restoreDensity(){if(!viewer?.root)return;const value=kind==='mango'&&viewer.settings.mangoLacquer?1:densities.get(kind,activeSurface);viewer.updateMaterial({repeat:value});$('repeat').value=String(value);$('repeat-value').textContent=String(value);$('repeat').disabled=kind==='mango'&&viewer.settings.mangoLacquer;}
-function syncFruitSwatches(){swatchSync();vaseTextures.refresh();textureStudio?.refresh();$('repeat').disabled=kind==='mango'&&viewer.settings.mangoLacquer;}
-function swatchSync(){document.querySelectorAll('.swatch.copper').forEach(b=>styleSwatch(b,['b87333']));document.querySelectorAll('.swatch.gold').forEach(b=>styleSwatch(b,['d9ad45']));for(const b of document.querySelectorAll('[data-friend],[data-production],[data-production-green],[data-apple-green]'))b.hidden=true;for(const b of document.querySelectorAll('[data-lacquer]'))b.hidden=false;}
-function setSolid(name){$('texture-name').removeAttribute('data-user-content');viewer.settings.vaseProfile=null;activeSurface=name;textureToken++;markPattern(name);const copper=name==='copper';viewer.updateMaterial({fruitFlow:false,solid:true,color:copper?'#b87333':'#d9ad45',roughness:copper?.12:.16,metalness:1,original:false});$('texture-name').textContent=copper?'抛光纯铜':'仿金色';status('已应用'+$('texture-name').textContent+'材质。');restoreDensity();}
-document.querySelectorAll('[data-surface]').forEach(b=>b.onclick=()=>setSolid(b.dataset.surface));
-for(const host of document.querySelectorAll('.quick-patterns,.sample-row')){const b=document.createElement('button');b.className='swatch apple-green';b.dataset.appleGreen='true';b.setAttribute('aria-label','苹果绿色纹样');b.hidden=true;host.insertBefore(b,host.querySelector('[data-friend]').nextSibling);b.onclick=()=>{activeSurface='apple-green';viewer.updateMaterial({fruitFlow:true,fruitProfile:'apple-green',solid:false,color:'#ffffff',roughness:PAINT_FINISH.roughness,metalness:0,original:false});markPattern('apple-green');document.querySelectorAll('[data-apple-green]').forEach(el=>el.setAttribute('aria-pressed','true'));$('texture-name').textContent='苹果绿色专用纹样';restoreDensity();};}
-function applyProduction(variant){$('texture-name').removeAttribute('data-user-content');viewer.settings.vaseProfile=null;$('repeat').disabled=false;const id=variant||kind+'-production';if(!FRUIT_PROFILES[id])return friendTexture();activeSurface=id==='apple-green-production'?'production-green':'production';textureToken++;viewer.updateMaterial({fruitFlow:true,mangoLacquer:false,fruitProfile:id,solid:false,color:'#ffffff',roughness:PAINT_FINISH.roughness,metalness:0,repeat:1,original:false});$('repeat').value='1';$('repeat-value').textContent='1';markPattern(activeSurface);$('texture-name').textContent=FRUIT_PROFILES[id].name+' · 新版落地色';source=result=null;preview(null,'original-preview');preview(null,'result-preview');$('export-texture').disabled=true;status('已应用新版 PPT 对应的配色与纹样。');restoreDensity();}
-for(const host of document.querySelectorAll('.quick-patterns,.sample-row')){const b=document.createElement('button');b.className='swatch production';b.dataset.production='true';b.setAttribute('aria-label','新版落地色');b.hidden=true;host.append(b);b.onclick=()=>applyProduction();}
-for(const host of document.querySelectorAll('.quick-patterns,.sample-row')){const b=document.createElement('button');b.className='swatch apple-green';b.dataset.productionGreen='true';b.setAttribute('aria-label','青苹果 · 新版落地色');b.hidden=true;host.append(b);b.onclick=()=>applyProduction('apple-green-production');}
-async function lacquerTexture(){$('texture-name').removeAttribute('data-user-content');viewer.settings.vaseProfile=null;activeSurface='lacquer';const token=++textureToken;await viewer.prepareLacquerMaps();const img=await builtinImage('./assets/friend/lacquer.png');if(token!==textureToken)return;source=preparedImage(img);result=source;viewer.setTexture(source);viewer.texture.flipY=kind!=='plate';viewer.texture.needsUpdate=true;viewer.updateMaterial({fruitFlow:false,mangoLacquer:false,lacquerVase:true,solid:false,original:false,projection:hasUV?'uv':'triplanar',repeat:1,color:'#ffffff',roughness:1,metalness:1});$('repeat').value='1';$('repeat-value').textContent='1';$('texture-name').textContent='仿大漆肌理';preview(source,'original-preview');preview(result,'result-preview');$('export-texture').disabled=false;markPattern('lacquer');status('已应用仿大漆肌理。');restoreDensity();}
-for(const host of document.querySelectorAll('.quick-patterns,.sample-row')){const b=document.createElement('button');b.className='swatch lacquer';styleSwatch(b,['d5bdbe','8a435a','d7b15c','eee0d3']);b.dataset.lacquer='true';b.setAttribute('aria-label','仿大漆肌理');b.hidden=true;host.querySelector('[data-friend]').after(b);b.onclick=lacquerTexture;}
-async function applyVaseProfile(id){textureToken++;$('texture-name').removeAttribute('data-user-content');if(id==='mango'){const owner=kind;await friendTexture('png',kind!=='mango');if(owner!==kind)return;activeSurface='vase-profile:mango';viewer.settings.vaseProfile='mango';restoreDensity();document.querySelectorAll('[data-vase-profile=mango]').forEach(b=>b.setAttribute('aria-pressed','true'));return;}viewer.settings.vaseProfile=id;viewer.updateMaterial({fruitFlow:true,mangoLacquer:false,lacquerVase:false,fruitProfile:id,repeat:1,solid:false,original:false,color:'#ffffff',roughness:PAINT_FINISH.roughness,metalness:0});activeSurface='vase-profile:'+id;$('repeat').disabled=false;$('repeat').value='1';$('repeat-value').textContent='1';$('texture-name').textContent=FRUIT_PROFILES[id].name+'纹样';markPattern('none');restoreDensity();}
-try{await textureCatalog.open();}catch{status('本机纹样库不可用，当前会话仍可使用纹样。',true);}
-const vaseTextures=initVaseTextures({viewer,getKind:()=>kind,getOwned:id=>objectPatterns.list(id),getTextures:()=>textureCatalog.entries,getSurface:()=>activeSurface,onRemove:removeObjectPattern,onApplied:id=>editSurface(async()=>{objectPatterns.bind(kind,'vase-profile:'+id);await applyVaseProfile(id);rememberObject();}),onTexture:entry=>editSurface(()=>importTexture(new File([entry.blob],entry.name,{type:'image/png'}),entry))});
-const upload=document.createElement('button');upload.id='quick-import-texture';upload.className='quick-upload';upload.type='button';upload.innerHTML='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';upload.setAttribute('aria-label','导入本地纹理');upload.onclick=()=>$('texture-file').click();document.querySelector('.quick-patterns').prepend(upload);
-const appearance=initAppearance(viewer);window.addEventListener('collectionrendered',()=>appearance.refreshTooltips());
-document.querySelectorAll('[data-friend]').forEach(b=>b.onclick=()=>friendTexture(b.dataset.friend));
-$('clear-texture').onclick=()=>{textureToken++;viewer.settings.vaseProfile=null;activeSurface='none';markPattern('none');source=result=null;viewer.updateMaterial({fruitFlow:false,mangoLacquer:false,lacquerVase:false,solid:false,original:false,roughness:PAINT_FINISH.roughness,metalness:0});viewer.setTexture(null);finishEditable();preview(null,'original-preview');preview(null,'result-preview');$('texture-name').textContent='尚未导入贴图';$('export-texture').disabled=true;status('贴图已清除。');restoreDensity();};
-$('projection').onchange=()=>{if($('projection').value==='uv'&&!hasUV){$('projection').value='triplanar';status('当前模型缺少 UV，请使用三平面投射。',true);return;}viewer.updateMaterial({projection:$('projection').value});status($('projection').value==='uv'?'按模型 UV 铺贴，分布取决于模型 UV。':'按器物坐标均匀投射；曲面交界处会混合纹样。');};
-const sliderBindings=[['repeat','repeat',v=>String(v)],['angle','angle',v=>v+'°'],['offset-x','offsetX'],['offset-y','offsetY'],['roughness','roughness',v=>v.toFixed(2)],['metalness','metalness',v=>v.toFixed(2)]];
-sliderBindings.forEach(([id,key,format])=>{$(id).oninput=()=>{const value=Number($(id).value);if(format)$(id+'-value').textContent=format(value);viewer.updateMaterial({[key]:value,original:false});if(key==='repeat'){densities.set(kind,activeSurface,value);}document.querySelector('[data-finish="original"]').classList.remove('selected');};});
-$('base-color').oninput=()=>{$('color-value').textContent=$('base-color').value;viewer.updateMaterial({color:$('base-color').value,original:false});document.querySelector('[data-finish="original"]').classList.remove('selected');};
-document.querySelectorAll('[data-finish]').forEach(b=>b.onclick=()=>{textureToken++;const f=b.dataset.finish;mark('finishes','finish',f);if(f==='original'){viewer.updateMaterial({original:true});status('已恢复模型原材质；导入贴图和参数仍保留，切换白瓷等可继续编辑。');return;}const presets={porcelain:['#e7e0cf',.28,0],celadon:['#aec5b6',.18,0],clay:['#938979',.82,0]},p=presets[f];$('base-color').value=p[0];$('color-value').textContent=p[0];$('roughness').value=p[1];$('metalness').value=p[2];$('roughness-value').textContent=p[1].toFixed(2);$('metalness-value').textContent=p[2].toFixed(2);viewer.updateMaterial({color:p[0],roughness:p[1],metalness:p[2],original:false});status('材质已更新。');});
-function syncPlayback(){const on=!!viewer.autoSpin;$('rotate').setAttribute('aria-pressed',String(on));$('playback-toggle').setAttribute('aria-pressed',String(on));$('playback-toggle').setAttribute('aria-label',on?'暂停旋转':'播放旋转');$('playback-toggle').title=on?'暂停旋转':'播放旋转';}
+function syncDrawers(){
+ const open=Object.keys(drawers).some(key=>popovers.isOpen(key));
+ $('drawer-shade').hidden=!open;document.body.classList.toggle('drawer-open',open);fitDrawers();
+}
+for(const [key,[id,button]]of Object.entries(drawers)){
+ const element=$(id),trigger=$(button);
+ popovers.register(key,{element,trigger,hover:true,enabled:()=>key!=='fruit'||!document.body.classList.contains('library-home'),
+  show(){element.hidden=false;if(key==='part')partEditor?.openNew();syncDrawers();},hide(){element.hidden=true;syncDrawers();}});
+ trigger.onclick=()=>{
+  if(key==='fruit'&&document.body.classList.contains('library-home')){
+   popovers.closeAll();$('library-search').focus();
+  }else popovers.toggle(key);
+ };
+}
+for(const [id,key]of [['close-part','part'],['close-view','view'],['close-fruit','fruit']]){
+ $(id).onclick=()=>popovers.close(key,{restoreFocus:true});
+}
+$('drawer-shade').onclick=()=>popovers.closeAll();
+
+window.addEventListener('resize',()=>requestAnimationFrame(fitDrawers));
+const toolbarObserver=new ResizeObserver(fitDrawers);
+toolbarObserver.observe($('viewer-toolbar'));toolbarObserver.observe($('view-navigation'));toolbarObserver.observe(document.querySelector('.gallery-console'));
+
+function setLibraryMode(home){
+ viewer.measurementOverlay.reset();
+ const shelf=$('fruit-panel');
+ popovers.closeAll();
+ if(home){$('home-content').append(shelf);shelf.hidden=false;shelf.style.maxHeight='';}
+ else if(shelf.parentElement!==$('site-header')){$('site-header').append(shelf);shelf.hidden=true;}
+ document.body.classList.toggle('library-home',home);
+ $('library-home').hidden=!home;$('back-to-library').hidden=home;
+ $('fruit-toggle').setAttribute('aria-current',home?'page':'false');
+ viewer.resize();
+}
+
+let library,selectionRequest=0;
+function selectedRecord(){
+ if(viewer.switching || !viewer.currentKind?.startsWith('custom:'))return;
+ return library?.previewRecord(viewer.currentKind.slice(7),viewer.root?.sourceIdentity);
+}
+const captionEditor=initCaptionEditor({getRecord:selectedRecord,status,
+ save:(model,name)=>library.run(()=>library.store.editModel(model.id,{name},model))
+});
+function showLibrary(){
+ captionEditor.cancel();
+ ++selectionRequest;viewer.clearSelection();library?.setCurrentDefault();
+ captionEditor.refresh();
+ setLibraryMode(true);modelExports.refresh();partEditor?.setSelection(null);
+ $('caption-name').removeAttribute('data-user-content');$('caption-name').textContent='个人素材库';
+ $('loading').hidden=true;status('');
+}
+async function loadSelection(load,{name,description='',personal=false}){
+ const request=++selectionRequest;
+ captionEditor.cancel();viewer.switching=true;modelExports.refresh();captionEditor.refresh();$('loading').hidden=false;
+ try{
+  const info=await load();
+  if(!info||request!==selectionRequest)return false;
+  setLibraryMode(false);
+  for(const [id,text]of [['caption-name',name],['object-title',name],['object-description',description]]){
+   $(id).toggleAttribute('data-user-content',personal);$(id).textContent=text;
+  }
+  $('artifact-info').hidden=!description.trim();
+  const meta=viewer.root?.sourceModel?.userData,notes=[];
+  if(meta?.unresolvedMeshCount)notes.push('另有 '+meta.unresolvedMeshCount+' 个可见网格依赖尚未支持的 Maya 节点。');
+  if(meta?.missingResources?.length)notes.push('部分材质或贴图缺失。将模型和配套材质、贴图按原目录放入同一 ZIP，再导入即可。');
+  status(notes.join(' '));return true;
+ }catch(error){
+  if(request===selectionRequest)status('模型打开失败：'+error.message,true);
+  return false;
+ }finally{
+  if(request===selectionRequest){viewer.switching=false;viewer.dirty=true;$('loading').hidden=true;captionEditor.refresh();modelExports.refresh();}
+ }
+}
+async function selectLegacy(item){
+ const loaded=await loadSelection(()=>viewer.select(item.id,item),item);
+ if(loaded){library?.setCurrentDefault();partEditor?.setSelection(null);}
+ return loaded;
+}
+async function loadModel(file,category,metadata){
+ if(!file)return false;
+ const name=metadata?.name||file.name;
+ const identity=metadata?.companion?.blob||metadata?.blob||file;
+ const loaded=await loadSelection(()=>viewer.importModel(file,metadata?.id,identity),{name,description:metadata?.description||'',personal:true});
+ if(loaded){
+  const record=selectedRecord();
+  if(record)for(const id of ['caption-name','object-title'])$(id).textContent=record.name;
+  partEditor?.setSelection(record||metadata);
+ }
+ return loaded;
+}
+
+function syncPlayback(){
+ const playing=!!viewer.autoSpin;
+ $('rotate').setAttribute('aria-pressed',String(playing));
+}
 function togglePlayback(){viewer.autoSpin=!viewer.autoSpin;viewer.dirty=true;syncPlayback();}
-$('rotate').onclick=$('playback-toggle').onclick=togglePlayback;window.addEventListener('spinchange',syncPlayback);$('spin-speed').oninput=()=>{viewer.autoSpinSpeed=Number($('spin-speed').value);};$('reset').onclick=()=>viewer.reset();
-const exportMenu=initExportMenu({viewer,getKind:()=>kind,getName:()=>$('caption-name').textContent,download,status});
-$('export-texture').onclick=async()=>{if(result)try{const saved=await download(result.toDataURL('image/png'),'物派-应用纹理.png');status(saved?.cancelled?'已取消保存。':'已导出应用纹理；密度、旋转和偏移属于展示参数，不烘焙进图片。');}catch(error){status('纹理导出失败：'+error.message,true);}};
-if(location.protocol==='file:'&&!globalThis.MUSEUM_ASSETS)status('请使用“启动展览.cmd”，通过本地服务打开。',true);
-await selectArtifact('vase');
+$('rotate').onclick=togglePlayback;
+window.addEventListener('spinchange',syncPlayback);
+$('reset').onclick=()=>viewer.reset();
+const modelExports=initModelExports({viewer,getLibraryState:()=>library?.store.state,
+ getName:()=>$('caption-name').textContent,getRecord:selectedRecord,waitForRename:captionEditor.waitForSave,download,status});
+$('back-to-library').onclick=showLibrary;
+$('library-import').onclick=$('empty-import').onclick=()=>$('fruit-file').click();
+$('empty-new-part').onclick=()=>popovers.open('part');
+const emptyDrop=$('home-drop');
+emptyDrop.ondragover=event=>{event.preventDefault();emptyDrop.classList.add('dragover');};
+emptyDrop.ondragleave=()=>emptyDrop.classList.remove('dragover');
+emptyDrop.ondrop=event=>{event.preventDefault();event.stopPropagation();emptyDrop.classList.remove('dragover');library?.importFiles(event.dataTransfer.files);};
 $('artifact-info').open=innerWidth>1000;
-library=await initCollectionUI({loadModel,selectDefault:()=>selectArtifact('vase',true),status});
-let modelBlobs=new Map(library.store.state.models.map(m=>[m.id,m.blob]));
-window.addEventListener('librarychange',()=>{const next=new Map(library.store.state.models.map(m=>[m.id,m.blob]));for(const [key,entry]of viewer.modelCache)if(key.startsWith('custom:')&&(!next.has(key.slice(7))||(modelBlobs.has(key.slice(7))&&modelBlobs.get(key.slice(7))!==next.get(key.slice(7))))){viewer.modelCache.delete(key);if(entry.root!==viewer.root)viewer.disposeRoot(entry.root);}modelBlobs=next;});
-function notify(message,error=false){status(message,error);let el=$('design-feedback');if(!el){el=document.createElement('div');el.id='design-feedback';el.setAttribute('role','status');document.body.append(el);}el.textContent=message;el.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>{el.hidden=true;},3000);}
-function editSurface(action){return (designHistory?designHistory.edit(action):Promise.resolve().then(action)).catch(error=>notify(error.message,true));}
-function resetPalette(){if(!viewer)return;if(viewer.settings.paletteId&&viewer.settings.paletteId!=='original'){viewer.settings.color='#ffffff';if($('base-color'))$('base-color').value='#ffffff';}viewer.settings.paletteId='original';}
-function captureDesign(){const settings=Object.fromEntries(DESIGN_SETTING_KEYS.filter(k=>viewer.settings[k]!==undefined).map(k=>[k,viewer.settings[k]]));for(const key of ['original','solid','fruitFlow','mangoLacquer','lacquerVase'])settings[key]=!!settings[key];settings.paletteId??='original';return {objectId:kind,surfaceId:activeSurface,settings,source,result,textureImage:viewer.texture?.image||null,textureFlipY:viewer.texture?.flipY!==false,textureName:$('texture-name').textContent,finishId:document.querySelector('#finishes .selected')?.dataset.finish||'porcelain'};}
-async function restoreDesign(snapshot){const switching=viewer.switching;viewer.switching=true;try{if(snapshot.settings.lacquerVase)await viewer.prepareLacquerMaps();activeSurface=snapshot.surfaceId;source=snapshot.source||null;result=kind==='plate'&&source?source:snapshot.result||snapshot.textureImage||null;viewer.setTexture(kind==='plate'&&source?source:snapshot.textureImage||null);const flipY=kind==='plate'?false:snapshot.textureFlipY;if(viewer.texture&&viewer.texture.flipY!==flipY){viewer.texture.flipY=flipY;viewer.texture.needsUpdate=true;}viewer.updateMaterial({...snapshot.settings});for(const [id,key]of [['repeat','repeat'],['angle','angle'],['offset-x','offsetX'],['offset-y','offsetY'],['roughness','roughness'],['metalness','metalness'],['projection','projection'],['base-color','color']])$(id).value=String(snapshot.settings[key]);$('projection').value=viewer.settings.projection;$('repeat-value').textContent=String(snapshot.settings.repeat);$('angle-value').textContent=snapshot.settings.angle+'°';$('roughness-value').textContent=snapshot.settings.roughness.toFixed(2);$('metalness-value').textContent=snapshot.settings.metalness.toFixed(2);$('color-value').textContent=snapshot.settings.color;$('texture-name').textContent=snapshot.textureName||'作品纹样';$('export-texture').disabled=!result;preview(source,'original-preview');preview(result,'result-preview');markPattern(activeSurface);mark('finishes','finish',snapshot.settings.original?'original':snapshot.finishId||'porcelain');densities.set(kind,activeSurface,snapshot.settings.repeat);syncFruitSwatches();surfaceEditor?.sync();}finally{viewer.switching=switching;viewer.dirty=true;}}
-function captureView(){return {camera:viewer.camera.position.toArray(),target:viewer.controls.target.toArray(),objectQuaternion:viewer.artifactPivot.quaternion.toArray(),spinQuaternion:viewer.spinPivot.quaternion.toArray(),lighting:{...viewer.lighting},speed:viewer.autoSpinSpeed??.12,autoSpin:!!viewer.autoSpin};}
-function restoreView(view){if(!view)return;viewer.autoSpin=view.autoSpin;viewer.autoSpinSpeed=view.speed;$('spin-speed').value=String(view.speed);viewer.artifactPivot.quaternion.fromArray(view.objectQuaternion);viewer.spinPivot.quaternion.fromArray(view.spinQuaternion);viewer.camera.position.fromArray(view.camera);viewer.controls.target.fromArray(view.target);viewer.controls.update();viewer.updateLighting({...view.lighting});syncPlayback();viewer.dirty=true;}
-async function imageBlob(image){if(!image)return undefined;const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;if(canvas.width*canvas.height>16777216)throw Error('作品图片过大，请先缩小图片');canvas.getContext('2d').drawImage(image,0,0);return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('纹理未能保存')),'image/png'));}
-async function canvasFromBlob(blob){if(!blob)return null;const url=URL.createObjectURL(blob);try{const image=new Image();image.src=url;await image.decode();if(image.width*image.height>16777216)throw Error('作品图片过大');const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d').drawImage(image,0,0);return canvas;}finally{URL.revokeObjectURL(url);}}
-async function captureWork({id,name}){await designHistory.whenIdle();const snapshot=captureDesign(),savedView=captureView(),item=artifactById(kind),object={id:kind,name:item?.name||$('object-title').textContent,description:item?.description||$('object-description').textContent},assets={};if(!item){if(!currentImported)throw Error('没有可保存的模型源文件');object.filename=currentImported.file.name;assets.model=currentImported.file;}assets.texture=await imageBlob(snapshot.textureImage);if(snapshot.source&&snapshot.source!==snapshot.textureImage)assets.source=await imageBlob(snapshot.source);return validateWork({schemaVersion:1,id,name,updatedAt:Date.now(),object,surface:{id:snapshot.surfaceId,settings:snapshot.settings},textureFlipY:snapshot.textureFlipY,view:savedView,assets});}
-async function openWork(input){const work=validateWork(input);await designHistory.whenIdle();const previous=captureDesign(),view=captureView(),imported=currentImported,past=[...designHistory.past],future=[...designHistory.future],elements=[$('site-header'),document.querySelector('.object-controls'),document.querySelector('.gallery-console')],inert=elements.map(el=>el.inert);elements.forEach(el=>el.inert=true);document.body.classList.add('project-restoring');loading(true);surfaceEditor.close();try{const [texture,original]=await Promise.all([canvasFromBlob(work.assets.texture),canvasFromBlob(work.assets.source)]);library.setCurrentDefault();if(work.object.id.startsWith('custom:')){const id=work.object.id.slice(7),entry=viewer.modelCache.get(work.object.id);if(entry){viewer.modelCache.delete(work.object.id);if(entry.root!==viewer.root)viewer.disposeRoot(entry.root);}if(!await loadModel(new File([work.assets.model],work.object.filename),'objects',{id,name:work.object.name,description:work.object.description}))throw Error('作品模型无法打开');}else if(kind!==work.object.id||viewer.currentKind!==work.object.id){await selectArtifact(work.object.id,true);if(kind!==work.object.id)throw Error('作品器物无法打开');}if(work.surface.id.startsWith('custom:')&&!textureCatalog.get(work.surface.id)&&(original||texture))await collectTexture({id:work.surface.id,name:work.name+'.png',blob:work.assets.source||work.assets.texture,colors:textureColors(original||texture)});objectPatterns.bind(kind,work.surface.id);await restoreDesign({surfaceId:work.surface.id,settings:work.surface.settings,source:original||texture,result:texture,textureImage:texture,textureFlipY:work.textureFlipY,textureName:'作品纹样'});restoreView(work.view);designHistory.reset();}catch(error){try{if(previous.objectId.startsWith('custom:')&&imported){await loadModel(imported.file,'objects',imported.metadata);}else await selectArtifact(previous.objectId,true);await restoreDesign(previous);restoreView(view);designHistory.past=past;designHistory.future=future;surfaceEditor.sync();}catch(restoreError){notify('原画面恢复失败：'+restoreError.message,true);}throw error;}finally{elements.forEach((el,i)=>el.inert=inert[i]);document.body.classList.remove('project-restoring');loading(false);}}
-designHistory=new DesignHistory({capture:captureDesign,restore:restoreDesign,onChange:()=>{surfaceEditor?.sync();rememberObject();if(typeof vaseTextures!=='undefined')vaseTextures.refresh();},equals:(a,b)=>a.objectId===b.objectId&&a.surfaceId===b.surfaceId&&a.textureImage===b.textureImage&&JSON.stringify(a.settings)===JSON.stringify(b.settings)});
-const densityHandler=$('repeat').oninput;
-surfaceEditor=initSurfaceEditor({history:designHistory,read:()=>viewer.settings,capabilities:()=>{const s=viewer.settings,density=!s.original&&!s.solid&&!s.mangoLacquer&&!!(s.fruitFlow||viewer.texture);return {density,color:!s.original&&!s.solid,reason:density?'':s.mangoLacquer?'此纹样保留原始大小。':'先选择彩色纹样再调整疏密。'};},onDensity:value=>{$('repeat').value=String(value);densityHandler();},onPalette:id=>{const preset=SURFACE_PALETTES.find(p=>p.id===id);if(!preset)return;const settings={paletteId:id,color:viewer.settings.fruitFlow?'#ffffff':preset.tint};$('base-color').value=settings.color;$('color-value').textContent=settings.color;viewer.updateMaterial(settings);},closeDrawers:()=>panel(null,false),notify});
-for(const button of document.querySelectorAll('.swatch,#clear-texture,#finishes button'))if(button.onclick&&!button.matches('[data-vase-profile],[data-texture-id]')){const action=button.onclick;button.onclick=event=>editSurface(()=>{if(button.matches('.swatch,#clear-texture'))resetPalette();return action.call(button,event);});}
-for(const id of ['repeat','angle','offset-x','offset-y','roughness','metalness','base-color']){const el=$(id),action=el.oninput;if(action){el.oninput=event=>designHistory.change(()=>action.call(el,event));el.addEventListener('change',()=>designHistory.flush());}}
-{const action=$('projection').onchange;$('projection').onchange=event=>editSurface(()=>action.call($('projection'),event));}
-const hint=document.querySelector('.view-hint'),hintsToggle=document.createElement('button');hintsToggle.id='hints-toggle';let hintsCollapsed=false;try{hintsCollapsed=localStorage.getItem('wupai-hints-collapsed')==='true';}catch{}const syncHints=()=>{hint.querySelectorAll('span').forEach(span=>span.hidden=hintsCollapsed);hintsToggle.textContent=hintsCollapsed?'操作提示':'收起提示';};hintsToggle.onclick=()=>{hintsCollapsed=!hintsCollapsed;syncHints();try{localStorage.setItem('wupai-hints-collapsed',String(hintsCollapsed));}catch{}};hint.append(hintsToggle);syncHints();
-initWorksUI({capture:captureWork,restore:openWork,download,notify,closeExport:exportMenu.close,closeDrawers:()=>panel(null,false)});
-async function removeObjectPattern(id){textureToken++;const owner=kind;await editSurface(async()=>{objectPatterns.remove(owner,id);if(activeSurface===id)await applyObjectPattern({id:objectPatterns.list(owner)[0]||'none',settings:{}},owner,selectionRequest);});syncFruitSwatches();status('已从当前器物移除纹样，可从总库重新添加。');}
-async function removeGeneratedTexture(id){if(!confirm('删除这张已生成纹样？它会从总库和各器物色栏移除。已保存的独立作品不受影响。'))return;try{textureToken++;await designHistory.whenIdle();await textureCatalog.remove(id);objectPatterns.removeEverywhere(id);if(activeSurface===id)await editSurface(()=>applyObjectPattern({id:objectPatterns.list(kind)[0]||'none',settings:{}},kind,selectionRequest));designHistory.past=designHistory.past.filter(snapshot=>snapshot.surfaceId!==id);designHistory.future=designHistory.future.filter(snapshot=>snapshot.surfaceId!==id);surfaceEditor?.sync();syncFruitSwatches();status('已删除生成纹样。');}catch(error){notify('纹样删除失败：'+error.message,true);}}
-textureStudio=initTextureStudio({getSurface:()=>activeSurface,exports:createTextureExports({viewer,getTextures:()=>textureCatalog.entries}),getTextures:()=>textureCatalog.entries,onTexture:entry=>editSurface(()=>importTexture(new File([entry.blob],entry.name,{type:'image/png'}),entry)),onRemove:removeGeneratedTexture,apply:async(file,metadata)=>{if(await editSurface(()=>importTexture(file,null,metadata))!==true)throw Error('生成纹样未能应用，请重试');return {persistent:textureCatalog.get(activeSurface)?.persisted!==false};},download,notify});
-initExportLocation({status});initPreferences({library,viewer,appearance,download,status});initDisclosures();appearance.refreshTooltips();
+library=await initCollectionUI({loadModel,download,sendFile:modelExports.sendFile,status,
+ selectDefault(){const managing=popovers.isOpen('view');showLibrary();if(managing)popovers.open('view');},
+ inspectMesh:(file,onCatalog)=>makeLibraryPreview(file,viewer,onCatalog)
+});
+partEditor=initPartEditor({library,status,async preview(file,metadata){
+ const loaded=await loadModel(file,null,metadata);
+ if(loaded)library.setCurrentDefault();
+ return loaded;
+}});
+function updateLibraryHome(){
+ const {models,collections}=library.store.state,empty=!models.length&&!collections.length;
+ const unread=!!library.readError;
+ $('library-read-error').hidden=!unread;
+ $('library-read-reason').textContent=library.readError;
+ $('library-totals').textContent=unread?'':models.length+' 个模型 · '+collections.length+' 个自建栏目';
+ $('library-empty').hidden=unread||!empty;
+ $('fruit-panel').classList.toggle('empty-library',empty);
+ appearance.refreshTooltips();
+}
+window.addEventListener('collectionrendered',updateLibraryHome);
+window.addEventListener('librarychange',()=>{
+ const active=selectedRecord();
+ if(active)partEditor?.setSelection(active);
+ const entries=new Map(library.store.state.models.map(m=>['custom:'+m.id,m]));
+ for(const [key,entry]of viewer.modelCache){
+  if(!key.startsWith('custom:'))continue;
+  const model=entries.get(key),identity=model?.companion?.blob||model?.blob;
+  if(identity===entry.root.sourceIdentity)continue;
+  viewer.modelCache.delete(key);
+  if(entry.root!==viewer.root){viewer.disposeRoot(entry.root);continue;}
+  // Invalidation also handles undoing an attachment while that model is open.
+  if(model&&(!model.archivedOnly||model.companion)){
+   const file=modelPreviewFile(model);
+   void loadModel(file,model.collectionId,model);
+  }else showLibrary();
+ }
+});
+updateLibraryHome();showLibrary();
+
+async function openWork(work){
+ const id=work.object.id,legacy=legacyDescriptor(id);
+ if(legacy){
+  const file=work.assets.model||await requestLegacyFile(work);
+  if(!file)return false;
+  const recovered=await recoverLegacyModel(id,file),url=URL.createObjectURL(recovered);
+  try{return await selectLegacy({...legacy,name:work.object.name,description:work.object.description,asset:url});}
+  finally{URL.revokeObjectURL(url);}
+ }
+ if(work.assets.model){
+  const file=new File([work.assets.model],work.object.filename);
+  // A detached historical revision must never overwrite the library's cached model.
+  const loaded=await loadModel(file,null,{name:work.object.name,description:work.object.description});
+  if(loaded)library.setCurrentDefault();
+  return loaded;
+ }
+ throw Error('作品中没有可读取的原模型。');
+}
+initWorksUI({restore:openWork,download,notify:status});
+const hint=document.querySelector('.view-hint'),hintsToggle=document.createElement('button');
+hintsToggle.id='hints-toggle';
+let hintsCollapsed=false;
+try{hintsCollapsed=localStorage.getItem('wupai-hints-collapsed')==='true';}catch{}
+function syncHints(){
+ hint.querySelectorAll('span').forEach(span=>span.hidden=hintsCollapsed);
+ hintsToggle.textContent=hintsCollapsed?'操作提示':'收起提示';
+}
+hintsToggle.onclick=()=>{hintsCollapsed=!hintsCollapsed;syncHints();try{localStorage.setItem('wupai-hints-collapsed',String(hintsCollapsed));}catch{}};
+hint.append(hintsToggle);syncHints();
+initExportLocation({status});initPreferences({library,viewer,appearance,download,status});initDisclosures();
+const undo=$('preferences-undo'),redo=$('preferences-redo');
+const historyModifier=/Mac|iPhone|iPad/.test(navigator.platform)?'Meta':'Control';
+for(const [button,label,shortcuts] of [[undo,'撤销',historyModifier+'+Z'],[redo,'重做',historyModifier+'+Shift+Z '+historyModifier+'+Y']]){
+ button.dataset.tooltip=label;
+ button.setAttribute('aria-keyshortcuts',shortcuts);
+}
+
+document.addEventListener('keydown',event=>{
+ if(!popovers.isOpen('view')||!$('library-settings-section').open||!(event.ctrlKey||event.metaKey)||event.altKey||
+    document.querySelector('dialog[open]')||event.target.closest?.('textarea,select,[contenteditable=true],input:not([type=range])'))return;
+ const key=event.key.toLowerCase(),button=key==='z'?(event.shiftKey?redo:undo):key==='y'?redo:null;
+ if(button&&!button.disabled){event.preventDefault();button.click();}
+});
+document.addEventListener('keydown',event=>{
+ const key=event.key.toLowerCase();
+ if((key!=='/' && key!=='m') || event.defaultPrevented || event.repeat || event.isComposing ||
+    event.altKey || event.ctrlKey || event.metaKey || (event.shiftKey && key!=='/') || document.querySelector('dialog[open]') ||
+    event.target.isContentEditable || event.target.closest?.('input,textarea,select,[role=textbox]'))return;
+ if(key==='/' && (popovers.isOpen('fruit') || (!popovers.hasOpen() && document.body.classList.contains('library-home')))){
+  event.preventDefault();
+  $('library-search').focus();
+ }else if(key==='m' && viewer.root && !viewer.switching && !popovers.hasOpen() && !document.body.classList.contains('library-home')){
+  event.preventDefault();
+  $('measure-toggle').click();
+ }
+});
+appearance.refreshTooltips();
+globalThis.MUSEUM_BOOT?.ready();
 export {viewer};

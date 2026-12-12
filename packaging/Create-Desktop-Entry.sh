@@ -8,8 +8,8 @@ ICON_PATH=$(printf '%s' "$BASE/Branding/icon.png" | sed 's/\\/\\\\/g')
 cat > "$HOME/.local/share/applications/wupai.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=物派
-Comment=器物与纹样工作室
+Name=物派-素材管理软件
+Comment=整理、预览、测量和导出三维模型素材
 Exec=sh "$EXEC_PATH"
 Icon=$ICON_PATH
 Terminal=false

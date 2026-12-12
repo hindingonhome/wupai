@@ -1,9 +1,9 @@
 # 物派品牌资源
 
-使用已确认的 C1 源泉圆体（GenSen Rounded 2 TW Bold）字形，墨黑 #252527、浅金 #e8d5b6，圆角方形。物字轮廓居中于 (128,128)，由 150 / 256 放大至 174 / 256。
+`icon.svg` 是物派 2.0 的应用图标。钴蓝色上半部与冰蓝色玻璃下半部之间留有一道斜缝。玻璃上的三组白色反光线由左至右逐渐缩短，虚线的位置随组别错开。
 
-icon.svg 与 wordmark.svg 使用真实矢量轮廓，不依赖系统字体，不包含字体文件。PNG、ICO 与 Android 矢量图均由同一图标源生成。
+`startup-stone.png` 用于启动画面，保留石材颗粒和磨砂玻璃纹理。`wordmark.svg` 用于显示“物派”二字，使用源泉圆体（GenSen Rounded 2 TW Bold）的矢量轮廓。
 
-字体来源：https://github.com/ButTaiwan/gensen-font 。SIL Open Font License 1.1 原文见 licenses/GenSen-OFL.txt；原文件的校验值与来源记录于 metrics.json。
+字标的字体来源与校验值记录在 `metrics.json`。[源泉圆体](https://github.com/ButTaiwan/gensen-font) 按 [SIL Open Font License 1.1](../../licenses/GenSen-OFL.txt) 授权。
 
-重新导出 PNG：安装 Playwright 浏览器后运行 `node scripts/generate-icons.cjs`。ICO 使用 icon.png 编码，包含 16、24、32、48、64、128、256 像素尺寸。
+安装 Playwright 浏览器后，运行 `node scripts/generate-icons.cjs` 导出图标资源。打包 Windows 版后，运行 `node scripts/verify-windows-icon.cjs` 核对便携启动器与应用程序中嵌入的各个尺寸。

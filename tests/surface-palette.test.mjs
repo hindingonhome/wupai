@@ -1,6 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';
-import {paletteColors,nextDensity} from '../surface-palette.mjs';
-import {fruitPaletteUniforms} from '../fruit-flow.mjs';
-test('color presets preserve band count and leave original colors unchanged',()=>{const colors=['112233','445566','778899'];assert.deepEqual(paletteColors(colors,'original'),colors);const warm=paletteColors(colors,'warm');assert.equal(warm.length,colors.length);assert.notDeepEqual(warm,colors);assert.deepEqual(colors,['112233','445566','778899']);});
-test('try again returns a different hundredth step between one and five',()=>{for(let i=100;i<=500;i++){const current=i/100;for(const random of [0,.5,.999999]){const next=nextDensity(current,()=>random);assert.ok(next>=1&&next<=5&&next!==current&&Math.abs(next*100-Math.round(next*100))<1e-8);}}assert.equal(nextDensity(1,()=>0),1.01);});
-test('procedural recoloring changes only color uniforms, retaining band thresholds',()=>{const original=fruitPaletteUniforms('apple'),cool=fruitPaletteUniforms('apple','cool');assert.notDeepEqual(cool.fruitColors.value,original.fruitColors.value);assert.deepEqual(cool.fruitEnds.value,original.fruitEnds.value);assert.deepEqual(cool.fruitInnerEnabled,original.fruitInnerEnabled);});

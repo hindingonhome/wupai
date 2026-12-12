@@ -1,0 +1,39 @@
+@font-face {
+  font-family: "Wupai Sans";
+  src: url("./assets/fonts/SourceHanSansCN-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Wupai Serif";
+  src: url("./assets/fonts/SourceHanSerifCN-SemiBold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+:root {
+  --heading-face: "Wupai Serif", "Songti SC", "SimSun", serif;
+  --control-face: "Wupai Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+h1, h2, h3, h4, #object-title, .library-section > summary > span:first-child {
+  font-family: var(--heading-face);
+  font-weight: 600;
+}
+.exhibition-title h1, #home-content .shelf-title h2, #fruit-panel .shelf-title h2,
+.view-panel h2, #part-panel h2, .empty-drop h3, .help-heading h2, .library-dialog h2,
+.library-section > summary > span:first-child {
+  letter-spacing: .035em;
+}
+button, input, select, textarea, summary, label, output, kbd, [role="tab"],
+#fruit-panel button, #empty-import, #empty-new-part, .part-actions button,
+.library-dialog input, .library-dialog textarea, #part-form input, #part-form select,
+.model-context-menu button, #measure-toggle, .measure-tabs button, .measure-units select,
+.view-cube-body button, .view-face-name, .album-name, .measure-label {
+  font-family: var(--control-face);
+  font-weight: 500;
+  letter-spacing: normal;
+}
+output, input[type="number"], .measure-label, .section-badge {
+  font-variant-numeric: tabular-nums;
+}

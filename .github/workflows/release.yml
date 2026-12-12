@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: release-main
   cancel-in-progress: false
@@ -32,7 +32,7 @@ jobs:
       - run: npm run desktop:prepare
       - if: runner.os == 'Linux'
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install-deps chromium
           sudo apt-get install -y xvfb
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - if: runner.os == 'Windows'
@@ -49,15 +49,22 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $env:WUPAI_TEST_EXECUTABLE=(Get-ChildItem desktop-output/*-Windows.exe).FullName
+          node scripts/verify-windows-icon.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version=(Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+          $env:WUPAI_TEST_EXECUTABLE=(Resolve-Path -LiteralPath "desktop-output/Wupai-$version-Windows.exe" -ErrorAction Stop).Path
           node tests/desktop-smoke.cjs
       - name: Test Linux AppImage
         if: runner.os == 'Linux'
         run: |
-          APPIMAGE_EXTRACT_AND_RUN=1 WUPAI_TEST_EXECUTABLE="$(find "$PWD/desktop-output" -maxdepth 1 -name '*-Linux.AppImage' -print -quit)" xvfb-run -a node tests/desktop-smoke.cjs
+          VERSION=$(node -p "require('./package.json').version")
+          export WUPAI_TEST_EXECUTABLE="$PWD/desktop-output/Wupai-${VERSION}-Linux.AppImage"
+          test -x "$WUPAI_TEST_EXECUTABLE"
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a node tests/desktop-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: wupai-native-${{ matrix.target }}
+          if-no-files-found: error
           path: |
             desktop-output/*-Windows.exe
             desktop-output/*-Linux.AppImage
@@ -102,7 +109,7 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           cp android/app/build/outputs/apk/release/app-release.apk ".release-work/Wupai-${VERSION}-Android.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose ".release-work/Wupai-${VERSION}-Android.apk"
-          python3 scripts/verify-texture-apk.py
+          python3 scripts/verify-library-apk.py ".release-work/Wupai-${VERSION}-Android.apk" "$ANDROID_HOME/build-tools/36.0.0/aapt"
       - uses: actions/upload-artifact@v4
         with:
           name: wupai-native-Android
@@ -113,8 +120,7 @@ jobs:
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/wupai-release.jks"
-  release:
-    needs: [desktop, android]
+  web:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -124,13 +130,33 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: node scripts/prepare-help.cjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
-      - run: npm run build -- --native
+      - run: npm run build
       - run: node tests/offline-export-check.cjs
       - run: npm run mobile:prepare
       - run: node tests/native-web.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wupai-native-Offline
+          path: .release-work/*-Offline.html
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  release:
+    needs: [desktop, android, web]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
           pattern: wupai-native-*
@@ -144,7 +170,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: wupai-release
-          path: dist/*
+          if-no-files-found: error
+          path: dist/*/*
           retention-days: 14
       - name: Publish a new version only
         env:

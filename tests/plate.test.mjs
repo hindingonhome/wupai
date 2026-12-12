@@ -1,2 +1,11 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {artifactById} from '../artifact-library.mjs';
-test('round plate is a built-in object with a fixed thumbnail and isolated gold underside',()=>{const item=artifactById('plate');assert.equal(item?.category,'objects');const b=fs.readFileSync(new URL('../assets/plate.glb',import.meta.url)),length=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+length).toString());const primitives=j.meshes[0].primitives;assert.equal(primitives.length,2);assert.equal(j.extras.topTriangles,3382,'hidden underside bevels must stay gold');assert.equal(j.materials[primitives[1].material].name,'Gold_PlateUnderside');assert.ok(!j.materials[primitives[1].material].pbrMetallicRoughness.baseColorTexture);const counts=primitives.map(p=>j.accessors[p.indices].count);assert.equal(counts[0]+counts[1],15108);assert.ok(counts.every(n=>n>0));assert.equal(item.thumbnail,'./assets/thumbs/plate.png');});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {legacyDescriptor,recoverLegacyModel} from '../legacy-work.mjs';
+import {readFile} from 'node:fs/promises';
+
+test('a saved work can reattach the removed scan using its original GLB', async()=>{
+  assert.equal(legacyDescriptor('rodin-hand').id,'rodin-hand');
+  const bytes=await readFile('assets/rodin-hand.glb');
+  const file=await recoverLegacyModel('rodin-hand',new File([bytes],'rodin-hand.glb'));
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()),bytes);
+});

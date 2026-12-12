@@ -1829,7 +1829,20 @@ var slzh = function (d, b) { return b + 30 + b2(d, b + 26) + b2(d, b + 28); };
 // read zip header
 var zh = function (d, b, z) {
     var fnl = b2(d, b + 28), fn = strFromU8(d.subarray(b + 46, b + 46 + fnl), !(b2(d, b + 8) & 2048)), es = b + 46 + fnl, bs = b4(d, b + 20);
-    var _a = z && bs == 4294967295 ? z64e(d, es) : [bs, b4(d, b + 24), b4(d, b + 42)], sc = _a[0], su = _a[1], off = _a[2];
+    var sc = bs, su = b4(d, b + 24), off = b4(d, b + 42);
+    // A ZIP64 entry need not have a ZIP64 end-of-directory record. Its extra
+    // field contains only the values omitted from the 32-bit header (APPNOTE 4.5.3).
+    if (sc === 0xffffffff || su === 0xffffffff || off === 0xffffffff) {
+        var end = es + b2(d, b + 30), at = es;
+        while (at + 4 <= end && b2(d, at) !== 1) at += 4 + b2(d, at + 2);
+        if (at + 4 > end || end > d.length) err(13);
+        var size = b2(d, at + 2), required = 8 * ((sc === 0xffffffff) + (su === 0xffffffff) + (off === 0xffffffff));
+        at += 4;
+        if (size < required || at + size > end) err(13);
+        if (su === 0xffffffff) { su = b8(d, at); at += 8; }
+        if (sc === 0xffffffff) { sc = b8(d, at); at += 8; }
+        if (off === 0xffffffff) off = b8(d, at);
+    }
     return [b2(d, b + 10), sc, su, fn, es + b2(d, b + 30) + b2(d, b + 32), off];
 };
 // read zip64 extra field

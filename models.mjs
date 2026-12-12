@@ -1,9 +1,56 @@
 import * as THREE from 'three';
-export function createArtifact(){const root=new THREE.Group(),points=[[0,0],[.28,0],[.3,.06],[.28,.15],[.48,.5],[.52,.9],[.43,1.17],[.22,1.43],[.2,1.68],[.25,1.75],[.22,1.78],[.17,1.7],[.17,1.44],[.38,1.15],[.46,.9],[.42,.52],[.24,.2],[0,.2]];root.add(new THREE.Mesh(new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),96),new THREE.MeshPhysicalMaterial({color:0xe7e0cf,roughness:.34,clearcoat:.32,clearcoatRoughness:.24})));root.userData.procedural=true;return root;}
-export function normalizeArtifact(root){
- root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
- if(box.isEmpty()||![size.x,size.y,size.z].every(Number.isFinite)||Math.max(size.x,size.y,size.z)<1e-6)throw new Error('模型没有可显示的几何体');
- const wrapper=new THREE.Group(),s=1.8/Math.max(size.x,size.y,size.z),center=box.getCenter(new THREE.Vector3());
- root.scale.multiplyScalar(s);root.position.sub(new THREE.Vector3(center.x*s,box.min.y*s,center.z*s));wrapper.add(root);
- wrapper.userData.height=size.y*s;wrapper.updateMatrixWorld(true);return wrapper;
+
+// Fit actual projected vertices. A diagonal view of the world-aligned bounding box
+// can be much larger than the silhouette (a handle, spout or thin plate).
+export function meshCameraFrame(root, direction, aspect, fov) {
+  root.updateWorldMatrix(true, true);
+  const right = new THREE.Vector3(direction.z, 0, -direction.x).normalize();
+  const up = new THREE.Vector3().crossVectors(direction, right);
+  const tangent = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const horizontal = 1 / (.82 * tangent * aspect);
+  const vertical = 1 / (.74 * tangent);
+  const point = new THREE.Vector3();
+  let left = -Infinity, rightEdge = -Infinity, top = -Infinity, bottom = -Infinity, front = -Infinity;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  root.traverseVisible(mesh => {
+    if (!mesh.isMesh) return;
+    const positions = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+      const depth = point.dot(direction), x = point.dot(right) * horizontal, y = point.dot(up) * vertical;
+      left = Math.max(left, depth - x); rightEdge = Math.max(rightEdge, depth + x);
+      bottom = Math.max(bottom, depth - y); top = Math.max(top, depth + y);
+      front = Math.max(front, depth);
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+  });
+  // Center the silhouette between each pair of frustum planes. Only the camera
+  // target moves; the model and its turntable retain the common world origin.
+  const distance = Math.max(.75, front + .08, (left + rightEdge) / 2, (top + bottom) / 2);
+  // On a very wide or tall viewport one pair of planes has room to spare.
+  // Center that dimension on the shape within the interval that still fits it.
+  const x = THREE.MathUtils.clamp((minX + maxX) / 2, rightEdge - distance, distance - left);
+  const y = THREE.MathUtils.clamp((minY + maxY) / 2, top - distance, distance - bottom);
+  const target = right.multiplyScalar(x / horizontal).addScaledVector(up, y / vertical);
+  return {target, distance};
+}
+
+// Fit only the display wrapper. The centered asset retains its source dimensions for delivery.
+export function normalizeArtifact(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root, true);
+  const size = box.getSize(new THREE.Vector3());
+  const maxExtent = Math.max(size.x, size.y, size.z);
+  if (box.isEmpty() || !Number.isFinite(maxExtent) || maxExtent <= 0) throw Error('模型没有可显示的几何体。');
+  const wrapper = new THREE.Group();
+  const fit = new THREE.Group();
+  const scale = 1.8 / maxExtent;
+  fit.scale.setScalar(scale);
+  fit.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-scale);
+  fit.add(root);
+  wrapper.add(fit);
+  wrapper.userData.height = size.y * scale;
+  wrapper.updateMatrixWorld(true);
+  return wrapper;
 }

@@ -8,6 +8,7 @@ export const popovers=(()=>{
   const roots=[...new Set([trigger(entry),element(entry)].filter(Boolean))];
   const enter=event=>{
    clearTimeout(entry.closeTimer);
+   if(entry.enabled&&!entry.enabled())return;
    if(event.pointerType==='touch'||event.buttons||!matchMedia('(hover:hover)').matches||document.querySelector('dialog[open]')||stack.includes(id))return;
    cancelPending();entry.openTimer=setTimeout(()=>{if(!document.querySelector('dialog[open]'))open(id,{hover:true});},stack.length?80:120);
   };
@@ -16,8 +17,12 @@ export const popovers=(()=>{
    if(roots.some(root=>root.contains(event.relatedTarget)))return;
    entry.closeTimer=setTimeout(()=>{if(!entry.pinned&&!document.querySelector('dialog[open]')&&!stack.some(other=>entries.get(other)?.parent===id))close(id);},240);
   };
+  const panel=element(entry);
+  // Tab into a hover preview to keep it available until Escape or an outside interaction.
+  const focusInside=()=>{if(stack.includes(id)){clearTimeout(entry.closeTimer);entry.pinned=true;}};
+  panel?.addEventListener('focusin',focusInside);
   for(const root of roots){root.addEventListener('pointerenter',enter);root.addEventListener('pointerleave',leave);}
-  return ()=>{clearTimeout(entry.openTimer);clearTimeout(entry.closeTimer);for(const root of roots){root.removeEventListener('pointerenter',enter);root.removeEventListener('pointerleave',leave);}};
+  return ()=>{panel?.removeEventListener('focusin',focusInside);clearTimeout(entry.openTimer);clearTimeout(entry.closeTimer);for(const root of roots){root.removeEventListener('pointerenter',enter);root.removeEventListener('pointerleave',leave);}};
  }
  function close(id,{restoreFocus=false}={}){
   const entry=entries.get(id);if(!entry)return;clearTimeout(entry.openTimer);clearTimeout(entry.closeTimer);entry.pinned=false;if(!stack.includes(id))return;
@@ -28,7 +33,7 @@ export const popovers=(()=>{
   if(restoreFocus&&button?.isConnected&&!button.hidden)button.focus({preventScroll:true});
  }
  function open(id,{hover=false}={}){
-  const entry=entries.get(id);if(!entry)return;
+  const entry=entries.get(id);if(!entry||(entry.enabled&&!entry.enabled()))return;
   cancelPending();clearTimeout(entry.closeTimer);entry.pinned=!hover||entry.pinned;
   const keep=new Set([id]);let parent=entry.parent;
   while(parent&&entries.has(parent)){keep.add(parent);parent=entries.get(parent).parent;}
@@ -60,5 +65,5 @@ export const popovers=(()=>{
   if(event.key!=='Escape'||event.defaultPrevented)return;cancelPending();if(document.querySelector('dialog[open]')||!stack.length)return;
   event.preventDefault();event.stopImmediatePropagation();close(stack.at(-1),{restoreFocus:true});
  },true);
- return {register,open,close,toggle(id){stack.includes(id)&&entries.get(id)?.pinned?close(id):open(id);},isOpen:id=>stack.includes(id),closeAll(){cancelPending();for(const id of [...stack].reverse())close(id);}};
+ return {register,open,close,toggle(id){stack.includes(id)&&entries.get(id)?.pinned?close(id):open(id);},isOpen:id=>stack.includes(id),hasOpen:()=>stack.length>0,closeAll(){cancelPending();for(const id of [...stack].reverse())close(id);}};
 })();

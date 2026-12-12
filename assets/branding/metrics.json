@@ -1,11 +1,7 @@
 {
   "name": "物派",
+  "asset": "wordmark.svg",
   "font": "GenSen Rounded 2 TW Bold",
-  "glyphSize": 174,
-  "center": [
-    128,
-    128
-  ],
   "license": "SIL Open Font License 1.1",
   "source": "https://github.com/ButTaiwan/gensen-font",
   "fontSha256": "050f9ebf394faab3c0ba59092ae3e4b6686b349eadb3018d76d385c5829a1267"

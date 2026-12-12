@@ -13,3 +13,10 @@ android/gradlew text eol=lf
 *.pdf binary
 *.gz binary
 vendor/** -whitespace
+desktop/max-reader/io_scene_max/** -whitespace
+tests/fixtures/*.ma -whitespace
+*.mb binary
+*.wasm binary
+*.woff2 binary
+*.3dm binary
+*.xz binary

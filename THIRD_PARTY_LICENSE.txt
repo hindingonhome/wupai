@@ -1,20 +1,27 @@
 Third-party notices / 第三方组件与资源声明
-Updated: 2026-10-22
+Updated: 2026-12-12
 
 物派本身采用专有个人非商业许可。下列第三方组件及独立资源保留原许可；本软件许可不缩减其已授予的权利。使用这些组件不等于本软件或内置原创资产采用同样许可。
 
 Runtime components:
+- Google Draco glTF decoders from Three.js 0.180.0 (Apache License 2.0). https://github.com/google/draco . Full notice: licenses/draco-LICENSE.txt.
+- meshoptimizer v0.22 glTF decoder (MIT), Copyright (c) 2016–2024 Arseny Kapoulkine. https://github.com/zeux/meshoptimizer . Full notice: licenses/meshoptimizer-LICENSE.txt.
+- rhino3dm.js / WASM 8.4.0, Copyright (c) 2023 Robert McNeel & Associates — MIT. Source: https://github.com/mcneel/rhino3dm ; licenses/rhino3dm-LICENSE.txt ; ZIP: Licenses/rhino3dm.txt. Used for reading Rhino meshes.
 - fflate 0.8.2 — MIT, Copyright (c) 2023 Arjun Barrett. Bundled from Three.js examples/jsm/libs/fflate.module.js. License: licenses/fflate-LICENSE.txt; ZIP: Licenses/fflate.txt.
 - Three.js 0.180.0 — MIT. Source/license: https://github.com/mrdoob/three.js ; vendor/package/LICENSE ; ZIP: Licenses/Three.txt.
+- The USD loader family is from Three.js 0.187.0 (MIT), adapted for the bundled engine and bounded archive reader. https://github.com/mrdoob/three.js/tree/r187/examples/jsm/loaders/usd
+- The bundled fflate central-directory reader additionally supports ZIP64 fields in small archives written by CAD and printing tools.
+- CAD imports use occt-import-js 0.0.23 (GNU LGPL 2.1) and Open CASCADE Technology (GNU LGPL 2.1 with the OCCT exception). The WASM is unmodified. WuPai adapted two Emscripten JS invocation wrappers on 2026-12-04 to run under the desktop content security policy, with the modified source shipped at assets/decoders/occt-import-js.js. ZIP notices: Licenses/occt-import-js.txt, Licenses/Open-CASCADE.txt and Licenses/Open-CASCADE-exception.txt. Corresponding source and build scripts: https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2 and https://github.com/Open-Cascade-SAS/OCCT/tree/d2abb6d844231cb8f29be6894440874a4700e4a5 . The CAD decoder may be replaced by rebuilding from those sources and replacing assets/decoders/occt-import-js.js and assets/decoders/occt-import-js.wasm before packaging. Every platform ZIP also contains the corresponding source archive, build scripts and instructions for replacing the decoder in a standalone HTML under Licenses/CAD-decoder.md. These libraries retain their upstream licenses.
 - Capacitor 8.5.2 — MIT, Ionic Team. https://github.com/ionic-team/capacitor ; licenses/Capacitor-LICENSE ; ZIP: Licenses/Capacitor.txt.
 - Electron 44.9.0 — MIT. https://github.com/electron/electron ; licenses/Electron-LICENSE.txt ; ZIP: Licenses/Electron.txt. Desktop runtime also includes Electron/Chromium third-party notices inside the application distribution.
 
 Brand glyphs:
+- 思源黑体（Source Han Sans CN Medium）和思源宋体（Source Han Serif CN SemiBold）由 Adobe 发布，字体以 WOFF2 封装。SIL Open Font License 1.1。https://github.com/adobe-fonts/source-han-sans · https://github.com/adobe-fonts/source-han-serif 。完整许可见 Licenses/SourceHanSans-OFL.txt、Licenses/SourceHanSerif-OFL.txt。
 - GenSen Rounded 2 TW Bold / 源泉圆体 — SIL Open Font License 1.1. https://github.com/ButTaiwan/gensen-font ; licenses/GenSen-OFL.txt ; ZIP: Licenses/GenSen-OFL.txt.
-- Icon and wordmark use outlined glyphs; no system commercial font files are redistributed.
+- The Wupai wordmark uses outlined glyphs from this typeface.
 
-Independent material resource:
-- Brass by Share Textures — CC0. https://cc0-textures.com/t/st-brass . Source records: assets/ASSET_LICENSES.md ; ZIP: Licenses/Assets.md.
+Sculpture scan retained for regression tests:
+- Auguste Rodin, Large Clenched Hand (Grande main crispée). 3D scan published by the Fitzwilliam Museum under Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/ . Original model: https://sketchfab.com/3d-models/rodin-large-clenched-hand-0d04d12de48d4c808da65463b871ea02 . Wupai simplified the mesh, adjusted units and generated a thumbnail and USDZ. Model and source materials retain their independent CC BY 4.0 permissions. See licenses/CC-BY-4.0.txt and assets/ASSET_LICENSES.md ; ZIP: Licenses/CC-BY-4.0.txt and Licenses/Assets.md.
 
 Build/test tools (not the software's proprietary code license):
 - esbuild 0.25.11 — MIT. https://github.com/evanw/esbuild .
@@ -23,4 +30,8 @@ Build/test tools (not the software's proprietary code license):
 - yazl 3.3.1 — MIT. https://github.com/thejoshwolfe/yazl .
 Exact dependency versions and dependency license metadata are recorded in package-lock.json; dependency packages retain their notices.
 
-User-supplied meshes, original patterns and HDR are restricted project resources; this notice grants no additional commercial or redistribution rights. See LICENSE and docs/COMMERCIAL-LICENSE.md in the repository; LICENSE.txt and Commercial-License.md in platform ZIPs. Third-party independent licenses apply only to the corresponding components/resources, not to all content in a model or exported file.
+The Wupai application and project branding use the project license. Users retain the rights they hold in their own imported assets. See LICENSE and docs/COMMERCIAL-LICENSE.md in the repository; LICENSE.txt and Commercial-License.md in platform ZIPs. Third-party independent licenses apply only to the corresponding components/resources, not to all content in a model or exported file.
+
+随包的 rhino3dm JavaScript 绑定经过修改，使用静态闭包与 Reflect.construct，以便在桌面应用的内容安全策略下运行。WebAssembly 二进制沿用原版。
+
+Blender Import Autodesk MAX 1.9.4 — GPL-3.0-or-later. Copyright Sebastian Schrand, Jens M. Plonka and Philippe Lagadec. The Windows and Linux platform archives include the separate Blender worker, complete Python source, manifest and license in Licenses/MAX-reader. Upstream https://extensions.blender.org/add-ons/io-scene-max/ and https://github.com/nrgsille76/io_scene_max .

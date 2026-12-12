@@ -1,105 +1,51 @@
-const entries=`保存与作品|Save & works
-可继续编辑的作品|Editable works
-保存后，下次继续编辑。|Save now, continue editing next time.
-图片|Image
+const entries=`导出模型|Export model
+正在导出…|Exporting…
+正在加载本地资源…|Loading local assets…
+导入数字模型|Imported digital model
+正在准备器物…|Preparing object…
+已导出当前三维展品画面 PNG。|Current view exported as PNG.
+派库读取失败：|Could not open the library:\u0020
+备份导出失败：|Backup failed:\u0020
+模型信息|Model information
+聚焦后|When focused
+小键盘 5|Numpad 5
+前移|Earlier
+后移|Later
+双击模型名称可改名，触屏轻点，键盘按 Enter。|Double-click the model name to rename it, tap on a touchscreen, or press Enter.
+模型名称不能为空。|Enter a model name.
+模型已更改，请重新打开。|The model has changed. Reopen it and try again.
+正在读取模型网格…|Reading model geometry…
+使用本机 ZBrush 读取|Read with installed ZBrush
+使用本机 Blender 读取|Read with installed Blender
+使用本机 Maya 补读|Read with installed Maya
+已读取工程封面。此工程尚无可用的内置三维预览。|Project cover available. This layout has no built-in mesh preview yet.
+未分类|Uncategorized
+移动|Move
+移动模型|Move model
+目标栏目|Destination shelf
+模型已移动，可撤销。|Model moved. Undo is available.
+没有匹配的栏目或模型|No matching shelves or models
+正在导入模型|Importing models
+其他窗口已更新派库，请刷新后重试。|Another window updated the library. Reload and try again.
+文件名过长|Filename is too long
+支持 GLB、GLTF 和 STL 文件|Choose a GLB, glTF or STL file
+模型无法读取|Unable to read model
+已导入|Imported
+导入失败|Import failed
 模型|Model
-疏密与配色|Pattern & color
-转速|Speed
-撤销表面调整|Undo surface changes
-重做表面调整|Redo surface changes
 撤销派库操作|Undo library operation
 重做派库操作|Redo library operation
-撤销表面调整 · Ctrl+Z|Undo surface changes · Ctrl+Z
-重做表面调整 · Ctrl+Shift+Z / Ctrl+Y|Redo surface changes · Ctrl+Shift+Z / Ctrl+Y
 撤销派库操作 · Ctrl+Z|Undo library operation · Ctrl+Z
 重做派库操作 · Ctrl+Shift+Z / Ctrl+Y|Redo library operation · Ctrl+Shift+Z / Ctrl+Y
-快捷键当前作用于：表面调整|Shortcut target: Surface changes
-快捷键当前作用于：派库操作|Shortcut target: Library operations
-派库撤销与重做请前往首选项的“派库管理”。|Use Library management in Preferences to undo or redo library operations.
-保存可继续编辑的表面设计；图片由“保存与作品”导出。|Save editable surface designs. Export images from Save & works.
 撤销 · Ctrl+Z|Undo · Ctrl+Z
 重做 · Ctrl+Shift+Z / Ctrl+Y|Redo · Ctrl+Shift+Z / Ctrl+Y
-盘子顶面 · 平面投射|Plate top · Planar projection
-顶面平面投射|Top planar projection
-选择导出纹理|Select a texture to export
-所选纹理预览|Selected texture preview
-仅选择导出内容，器物上的纹样保持不变。|This selects export content and keeps the object appearance unchanged.
-保存与导出纹理|Save and export textures
-选择纹理|Texture
-生成器当前设计|Current generator design
-已生成纹样|Generated patterns
-点选色球应用到当前器物，角标可删除记录。|Select a swatch to apply to this object. Use its badge to delete it.
-生成并应用后，纹样会保留在这里。|Generated and applied patterns are kept here.
-打包导出全部纹理 ZIP|Export all textures as ZIP
-已从当前器物移除纹样，可从总库重新添加。|Pattern removed from this object. Add it again from All patterns.
-已删除生成纹样。|Generated pattern deleted.
-纹样生成|Pattern generator
-纹样已应用并加入总库，可在其他器物上选用。|Pattern applied and added to All patterns. Select it to use on other objects.
-纹样仅在当前会话保留，请保存作品或导出 PNG。|This texture is available for this session. Save a work or export a PNG to keep it.
-总纹样库|All patterns
-当前器物纹样|Patterns for this object
-本机纹样库不可用，当前会话仍可使用纹样。|Local texture storage is unavailable. Textures remain available in this session.
-本机纹样库已满，请先导出重要纹样|The local texture library is full. Export important textures first.
-生成纹样未能应用，请重试|The generated texture could not be applied. Try again.
-当前设备请使用 2048 像素或更低分辨率|Use 2048 pixels or lower on this device
-纹理生成|Texture generator
-生成方式|Mode
-固定矢量|Fixed vector
-图像纹样|Image pattern
-配色色数|Palette size
-生成纹样预览|Generated pattern preview
-导入纹样图片|Import pattern image
-参考图取色|Colors from reference
-生成纹样配色|Pattern palette
-点选两枚色卡的交换按钮，或拖动色卡交换颜色。|Select Swap on two swatches, or drag swatches to exchange their colors.
-随机配色|Random colors
-全部锁定|Lock all
-全部解锁|Unlock all
-金线与边缘|Gold lines & edges
-保护金线|Protect gold lines
-金线颜色|Gold line color
-金线识别|Gold detection
-智能识别|Smart
-仅亮金线|Bright lines only
-宽松识别|Relaxed
-金线加粗|Line thickness
-金线透明，应用时露铜|Transparent gold lines reveal copper
-抗锯齿|Antialiasing
-固定矢量的金线独立于颜色分区；图像模式可区分亮金线与土黄色。|Vector gold lines are independent. Image mode separates bright gold lines from ochre.
-生成并应用|Generate & apply
-仅在本机处理，可继续切换器物查看。|Processed locally. Switch objects to inspect the result.
-保存贴图与配色|Save texture & palette
-贴图分辨率|Texture resolution
-打印精度|Print density
-分辨率决定像素细节，DPI 为打印元数据。SVG 保留原始矢量精度。|Resolution controls pixel detail. DPI is print metadata. SVG retains the original vector precision.
-保存纯图 PNG|Save texture PNG
-保存矢量 SVG|Save vector SVG
-保存配色色卡|Save palette card
-保存设计图|Save design sheet
-正在准备纹样…|Preparing pattern…
-正在生成预览…|Generating preview…
-固定矢量预览已更新|Vector preview updated
-图像纹样预览已更新|Image preview updated
-请先导入纹样图片|Import a pattern image first
-正在提取颜色…|Extracting colors…
-正在生成，请稍候…|Generating, please wait…
-固定矢量已生成|Vector pattern generated
-图像纹样已生成|Image pattern generated
-生成纹样已应用，可切换器物查看。|Generated pattern applied. Switch objects to view it.
-请选择 30 MB 以内的 PNG、JPG 或 WebP|Choose a PNG, JPG or WebP up to 30 MB
-图片生成失败，请降低分辨率|Image generation failed. Lower the resolution.
-固定纹样加载失败|Fixed pattern could not be loaded
-图片像素过大，请先缩小图片|The image is too large. Resize it first.
-图像后台处理失败，请重新打开应用再试|Image processing failed. Reopen the app to retry.
-锁定颜色|Lock color
-交换颜色|Swap color
-交换|Swap
 栏目设置|Collection settings
 确认删除|Confirm deletion
+删除|Delete
+放开删除|Drop to delete
+拖到垃圾桶可删除。|Drop on the trash to delete.
 栏目及其中的模型将移除，可在首选项中撤销。|The collection and its models will be removed. Undo is available in Preferences.
 此项将移除，可在首选项中撤销。|This item will be removed. Undo is available in Preferences.
-更多纹样|More patterns
-已应用仿大漆肌理。|Lacquer texture applied.
 导出位置|Export location
 选择默认文件夹|Choose default folder
 恢复默认|Reset to default
@@ -110,27 +56,7 @@ const entries=`保存与作品|Save & works
 授权后导出到所选文件夹；清除设置后由浏览器下载设置管理。浏览器重启后可能需要重新授权。|Exports go to the authorized folder. Reset to use browser downloads. Permission may be needed again after restarting the browser.
 安卓导出时使用系统文件选择器，每次选择保存位置。|Android uses the system file picker to choose a location for each export.
 此浏览器不支持应用内选择文件夹，请在浏览器下载设置中选择位置。|This browser cannot choose folders inside the app. Use its download settings to choose a location.
-圆形盘子|Round plate
-连续肌理仅铺贴于盘子顶面；侧沿与底面保持仿金漆黄铜效果，翻转可观察两面的材质对比。|Patterns cover only the top. The rim and underside retain a gold lacquer brass finish. Rotate the plate to inspect both surfaces.
 新派|New collection
-表面编辑记录|Surface edit history
-调整|Adjust
-调整纹样|Pattern adjustments
-收起调整|Close adjustments
-纹样疏密|Pattern density
-疏|Sparse
-密|Dense
-换颜色|Colors
-原色|Original
-暖阳|Warm
-清凉|Cool
-柔和|Soft
-再试一次|Try another
-此纹样保留原始大小。|This pattern keeps its original scale.
-先选择彩色纹样再调整疏密。|Choose a colored pattern to adjust its density.
-已尝试新的纹样疏密，可撤销。|Pattern density changed. Undo is available.
-已撤销表面调整。|Surface edit undone.
-已重做表面调整。|Surface edit redone.
 操作提示|Controls
 收起提示|Hide hints
 保存图片|Save image
@@ -140,13 +66,8 @@ const entries=`保存与作品|Save & works
 收起最近作品|Close recent works
 作品名称|Work name
 导出|Export
-作品纹样|Saved pattern
-作品已保存在本机，可从最近作品继续。|Work saved locally. Continue from Recent works.
-作品已打开，可以继续编辑。|Work opened for editing.
 作品文件已导出，可重新打开编辑。|Editable work file exported.
 已取消作品文件导出。|Work file export cancelled.
-还没有作品，试试“保存作品”。|No saved works yet. Choose Save work to begin.
-保存可继续编辑的表面设计；图片由“保存画面”导出。|Save editable surface designs. Use Save image for pictures.
 作品列表不可用，请从本地文件打开。|Recent works unavailable. Open a local work file.
 本机列表不可用，作品已导出为文件。|Recent works unavailable. The work was exported as a file.
 作品尚未保存，请重试。|The work has not been saved. Please try again.
@@ -159,8 +80,6 @@ const entries=`保存与作品|Save & works
 说明与许可|Help & license
 说明与|Help &
 许可|license
-纹样|Patterns
-常规器物|Objects
 当前器物|Current object
 主菜单|Main menu
 展示|Display
@@ -168,11 +87,8 @@ const entries=`保存与作品|Save & works
 界面语言|Interface language
 简体中文|简体中文
 繁體中文|繁體中文
-我的数字派库|My digital collection
-水果派|Fruit collection
 内置|Built-in
 添加新派|Add collection
-导入水果|Import fruit
 导入器物|Import object
 撤销|Undo
 重做|Redo
@@ -195,7 +111,6 @@ const entries=`保存与作品|Save & works
 解锁后导入|Unlock to import
 派库管理|Library management
 配置与备份|Configuration & backup
-派库备份不包含作品；作品请从最近作品导出。|Library backups do not include works. Export works from Recent works.
 保存配置|Save configuration
 导入配置|Load configuration
 备份完整派库|Back up library
@@ -208,7 +123,14 @@ const entries=`保存与作品|Save & works
 用户导入模型|Imported model
 本机保存，仅供本人管理。|Saved locally for your collection.
 导入模型后可在解锁状态编辑名称和说明。|Unlock to edit model names and descriptions.
-本机派库不可用，请检查浏览器存储权限。|Local library unavailable. Check browser storage permissions.
+重新读取派库|Retry opening library
+派库暂时无法读取。若其他物派窗口正在使用它，请先关闭，再重试。|The library is temporarily unavailable. If another Wupai window is using it, close that window and retry.
+派库读取中断，请重试。|Library loading was interrupted. Please retry.
+派库连接已中断，请重试。|The library connection was interrupted. Please retry.
+当前环境限制了本地存储，请允许存储权限后重试。|Local storage access is restricted. Allow storage access and retry.
+本机存储空间不足，请释放空间后重试。|Local storage is full. Free some space and retry.
+这份派库由更新版本创建，请使用较新版物派打开。|This library was created with a newer version. Open it in a newer version of Wupai.
+请关闭正在使用同一派库的其他物派窗口，然后重试。|Close other Wupai windows using this library and retry.
 已保存，可撤销。|Saved. Undo is available.
 已撤销。|Undone.
 已重做。|Redone.
@@ -223,40 +145,7 @@ const entries=`保存与作品|Save & works
 关闭|Close
 关闭菜单|Close menu
 关闭展示菜单|Close preferences
-关闭水果派|Close library
 关闭展品说明|Close objects
-关闭材质面板|Close patterns
-探索常规器物|Explore objects
-纹样与表面|Patterns & surfaces
-导入你的纹样|Import a pattern
-点击选择，或拖入一张贴图|Choose or drop an image
-PNG / JPG / WebP · 仅在本机处理|PNG / JPG / WebP · Processed locally
-选择纹样|Choose a pattern
-清除|Clear
-原始图片|Original image
-连续纹样|Continuous pattern
-镜像连续纹样|Mirrored pattern
-尚未导入贴图|No texture imported
-纹样密度|Pattern density
-表面细节|Surface details
-图片类型|Image type
-已有无缝贴图 · 直接铺贴|Seamless image · Direct mapping
-普通图片 · 生成连续纹理|Image · Generate continuous texture
-覆盖方式|Mapping
-模型 UV · 保留纹样方向|Model UV · Preserve direction
-三平面投射 · 均匀覆盖|Triplanar · Uniform coverage
-纹样旋转|Pattern rotation
-水平偏移|Horizontal offset
-垂直偏移|Vertical offset
-导出连续纹样 PNG|Export pattern PNG
-表面质感|Surface finish
-白瓷|Porcelain
-青釉|Celadon
-灰陶|Clay
-原材质|Original material
-粗糙度|Roughness
-金属感|Metalness
-底色|Base color
 重置视角|Reset view
 自动旋转|Auto rotate
 灯光|Lighting
@@ -266,7 +155,30 @@ PNG / JPG / WebP · 仅在本机处理|PNG / JPG / WebP · Processed locally
 阴影补光|Shadow fill
 左右方向|Light direction
 灯光高度|Light height
-左键转器物 · 右键转灯光 · 滚轮缩放|Left drag: rotate object · Right drag: rotate light · Wheel: zoom
+左键转器物 · 中键平移 · 右键转灯光 · 滚轮缩放|Left drag: rotate object · Middle drag: pan · Right drag: rotate light · Wheel: zoom
+三维器物，左键旋转器物，中键平移，右键旋转灯光，滚轮缩放|3D model. Left drag to rotate, middle drag to pan, right drag to move the light, and scroll to zoom.
+中键平移|Middle drag to pan
+视角方块，拖动旋转，点选切换正交视图|View cube. Drag to rotate or select a face for an orthographic view.
+透视|Perspective
+视角导航|View navigation
+切换到透视投影|Switch to perspective
+切换到正交投影|Switch to orthographic
+正交|Orthographic
+透视投影，切换到正交（小键盘 5 / P）|Perspective projection. Switch to orthographic (Numpad 5 / P).
+正交投影，切换到透视（小键盘 5 / P）|Orthographic projection. Switch to perspective (Numpad 5 / P).
+小键盘 5 / P 切换投影|Numpad 5 / P to switch projection
+正视图|Front view
+后视图|Back view
+左视图|Left view
+右视图|Right view
+顶视图|Top view
+底视图|Bottom view
+正|Front
+后|Bk
+左|L
+右|R
+顶|Top
+底|Btm
 触屏：单指转动，双指缩放。|Touch: drag to rotate, pinch to zoom.
 单指拖动旋转器物，双指捏合缩放。|Drag to rotate, pinch to zoom.
 左键转器物|Rotate object
@@ -274,63 +186,93 @@ PNG / JPG / WebP · 仅在本机处理|PNG / JPG / WebP · Processed locally
 滚轮缩放|Scroll to zoom
 单指转器物|Drag to rotate
 双指缩放|Pinch to zoom
-旋转速度|Rotation speed
-播放旋转|Play rotation
-暂停旋转|Pause rotation
 保存画面|Save image
 导出模型 GLB|Export model GLB
 保存图片 PNG|Save image PNG
-导入本地纹理|Import texture
 切换为深色|Switch to dark
 切换为浅色|Switch to light
-抛光纯铜|Polished copper
-仿金色|Gold finish
-橙金纹样|Orange-gold pattern
-仿大漆肌理|Lacquer texture
-专用纹样|Signature pattern
-专用配色与露铜遮罩|Signature colors and copper mask
-新版落地色|Production palette
-原配色纹样|Original palette pattern
-原配色|Original palette
-新版|Production
-绿色|Green
-更多纹样|More patterns
 使用手册|User guide
 使用许可|License
 隐私与数据|Privacy & data
 第三方声明|Third-party notices
 关闭使用说明|Close help
-花瓶|Vase
-芒果|Mango
-草莓|Strawberry
-火龙果|Dragon fruit
-梨|Pear
-荔枝|Lychee
-苹果|Apple
-柿子|Persimmon
-桃子|Peach
-西瓜|Watermelon
-香蕉|Banana
-香蕉 2|Banana 2
 本地保存中…|Saving locally…
 尚无模型，点击加号导入。|No models yet. Use the plus card to import.
 导入文件过大，单个模型上限 100 MB。|Model exceeds the 100 MB limit.
 已导入模型，可撤销。|Model imported. Undo is available.`;
 const english=new Map(entries.split('\n').map(row=>row.split('|')));
-for(const [source,target] of [["瓶口收束、肩部饱满，连续纹样沿瓶身展开；内壁保留黄铜质感。", "A narrow mouth and full shoulders carry a continuous pattern; the interior retains its brass finish."], ["弯曲的果身承接橙金纹样，局部露出铜底；柄与叶片保留金色。", "Orange-gold patterns wrap the curved body, revealing copper beneath. The stem and leaves remain gold."], ["心形果身与细密起伏形成层次，红色纹样包裹表面，金色萼片衬托轮廓。", "A heart-shaped body with fine surface relief wears a red pattern, framed by gold sepals."], ["层叠的果鳞勾勒起伏轮廓，红紫纹样沿果身延展，突出表面的节奏。", "Layered scales shape the silhouette while red-purple patterns follow the surface rhythm."], ["上窄下宽的曲线与绿金纹样相呼应，柄叶保留金色，转动可观察肩部过渡。", "Green-gold patterns follow a slender neck and broad base. Rotate to inspect the shoulders and gold stem."], ["两枚果实与枝叶组合成组，红色纹样铺满圆润果身，金色枝叶保留层次。", "Two rounded fruits share red patterns, with gold branches and leaves defining their layers."], ["饱满果身与顶部凹窝相衔接，红色纹样连续包裹，金色柄叶形成点缀。", "A full body meets the recessed crown, wrapped in red patterns and accented by a gold stem and leaves."], ["扁圆果身搭配橙色纹样，果肩与底部的弧线在转动中显露。", "Orange patterns cover a flattened round body. Rotate to explore the shoulder and base curves."], ["柔和的圆润轮廓承接粉红与米白纹样，果身、枝叶在材质对比中分明。", "Soft rounded contours carry pink and ivory patterns, contrasting the fruit with its branches and leaves."], ["圆形果身与卷曲枝叶组成造型，绿金纹样随曲面展开，枝叶保留金色。", "Green-gold patterns cover the round fruit, accompanied by curling gold branches and leaves."], ["剥开的果皮环绕果肉，金色外形与连续纹样构成内外层次。", "Peeled skin surrounds the fruit, combining gold surfaces and continuous patterns across its layers."], ["单根弯曲香蕉呈舒展弧线，浅黄纹样沿长轴延展，转动可观察内外曲面。", "A curved banana carries pale-yellow patterns along its length. Rotate to inspect the inner and outer surfaces."], ["保存与导出", "Save & export"], ["导出模型", "Export model"], ["正在导出…", "Exporting…"], ["当前模型", "Current model"], ["芒果原配色纹样", "Mango original palette"], ["苹果绿色纹样", "Green apple pattern"]])english.set(source,target);
 // Interface-only character conversion; user-entered metadata is never translated.
 const simple='库选项说许纹样规当前语简体数藏内添加导销锁编辑删称备份习惯认读后可状态复盖图仅机处择张换质细节类已有缝贴续镜无还转间属灯补阴影触屏动双缩轮标签储权检浏览器设实据隐声关闭览苹荔枝龙铜黄叶与层启显览';
 const traditional='庫選項說許紋樣規當前語簡體數藏內添加導銷鎖編輯刪稱備份習慣認讀後可狀態復蓋圖僅機處擇張換質細節類已有縫貼續鏡無還轉間屬燈補陰影觸屏動雙縮輪標籤儲權檢瀏覽器設實據隱聲關閉覽蘋荔枝龍銅黃葉與層啟顯覽';
 const conversion=new Map([...simple].map((c,i)=>[c,[...traditional][i]||c]));
+conversion.set('键','鍵');
+for(const [simplified,traditional] of ['击擊','轻輕','点點','盘盤','为為','开開'])conversion.set(simplified,traditional);
+for(const pair of '长長 块塊 锥錐 杆桿 径徑 参參 须須'.split(' '))conversion.set(pair[0],pair[1]);
 for(const pair of '饱飽 满滿 连連 观觀 壁壁 铜銅 质質 感感 弯彎 曲曲 承承 露露 底底 叶葉 细細 密密 纹紋 层層 红紅 萼萼 衬襯 轮輪 鳞鱗 勾勾 勒勒 紫紫 节節 应應 宽寬 绿綠 肩肩 过過 渡渡 两兩 枚枚 组組 圆圓 润潤 顶頂 衔銜 接接 凹凹 窝窩 点點 缀綴 扁扁 显顯 软軟 米米 对對 躯軀 卷卷 组組 剥剝 开開 环環 绕繞 构構 单單 根根 浅淺 轴軸 展展 说說 明明 码碼 页頁 夹夾 别別 会會 检檢 验驗 导導 损損 坏壞 错錯 误誤 败敗 请請 时時 模模 编編 删刪 际際 辑輯 数數 库庫 换換 选選 学學 术術 录錄 盘盤 压壓 限限 为為 将將 关關 并並 扫掃 图圖 导導 缩縮 稳穩 测測 试試 产產 认認 许許 授授 权權 隐隱 传傳 发發 输輸 扩擴 获獲 资資 源源 读讀 写寫 胶膠 糙糙 纹紋 镜鏡 器器 叶葉 对對 设設 计計 仅僅 度度 丝絲 滑滑 处處 理理 点點 无無 球球 帧幀 线線 动動 态態 储儲 览覽 载載 准準 备備 图圖 黄黃 荧螢 萤螢 汉漢 备備 与與 归歸 带帶 后後 额額 个個 这這 头頭 总總 变變 均均 铺鋪 叠疊 缓緩 冲衝 断斷 实實 达達 签簽 证證 频頻 移移 触觸 屏屏 游遊 滤濾 里裡 够夠'.split(' '))conversion.set(pair[0],pair[1]);
 for(const pair of '调調 颜顏 阳陽 再再 疏疏 密密 继繼 几幾 画畫 续續 变變 视視 试試 种種 经經 录錄 复復'.split(' '))conversion.set(pair[0],pair[1]);
 for(const pair of '护護 纯純 识識 随隨 随隨 锁鎖 颜顏 边邊 缘緣 矢矢 量量'.split(' '))conversion.set(pair[0],pair[1]);
+for(const [zh,en] of Object.entries({'发送到 Blender':'Send to Blender','等待 Blender 完成导入…':'Waiting for Blender to finish importing…','正在连接本机 Blender…':'Connecting to Blender…','个人素材库':'Personal Library','我的素材库':'My Library','素材库':'Library','返回素材库':'Back to library','拖入你的第一个模型':'Drop your first model here','GLB、自包含 glTF 或 STL · 多选后存入未分类':'GLB, self-contained glTF or STL · Multiple files go to Uncategorized','选择文件':'Choose files','搜索模型名称':'Search model names','搜索模型':'Search models','关联旧版模型':'Relink legacy model','选择旧版文件':'Choose legacy file','关闭素材库':'Close library',}))english.set(zh,en);
+for(const [zh,en] of Object.entries({'支持多选，导入后可按栏目整理。':'Select multiple files and organize them on your shelves.','打开旧作品':'Open legacy work','最近旧作品':'Recent legacy works','旧版作品':'Legacy works','选择旧作品查看原模型，或另存完整作品文件。':'Open a legacy work to view its source model or save a complete copy.','没有已保存的旧作品。':'No saved legacy works.','已打开旧作品的原模型。':'Opened the source model from the legacy work.','部分材质或贴图缺失。将模型和配套材质、贴图按原目录放入同一 ZIP，再导入即可。':'Some material resources are missing. Import a ZIP containing the model, materials and textures with their original folder structure.'}))english.set(zh,en);
+for(const [source,label] of Object.entries({
+ '正在用本机 Blender 提取可见模型和颜色贴图。':'Reading visible geometry and color textures with local Blender.','读取三维模型':'Open 3D model','工程封面':'Project cover','三维预览':'3D preview','工程信息':'Project details',
+ '已读取三维模型。':'3D model ready.','工程内保存的封面':'Cover saved in the project',
+ '正在用本机 ZBrush 读取可见子工具，第一次打开可能需要一些时间。':'Reading visible SubTools with local ZBrush. The first preview can take a moment.',
+ '这是工程文件保存的封面。关联同一作品的通用网格后，可以旋转查看、导出 GLB 或发送到 Blender。':'This cover is stored in the project. Attach a mesh to orbit the work, export GLB or send it to Blender.'
+}))english.set(source,label);
+for(const [source,label] of Object.entries({
+ '已保存测量单位，可在首选项中撤销。':'Saved measurement units. Undo in Preferences.',
+ '测量':'Measure','模型测量':'Model measurement','测量方式':'Measurement mode','边界框尺寸':'Bounding dimensions',
+ '边界框':'Bounding box','两点测距':'Point distance','源单位':'Source unit','显示单位':'Display unit','未指定':'Unspecified',
+ '测距方式':'Distance mode','直线':'Straight line','垂直':'Vertical','垂直距离':'Vertical distance',
+ '文件无确定单位，当前数值为模型单位。':'No known unit. Values are in model units.',
+ '点选表面起点，靠近顶点时会吸附。':'Pick a start point. Nearby vertices snap.',
+ '点选终点，可转动模型。':'Pick the end point. You can rotate the model.',
+ '请点在模型表面。':'Pick a point on the model surface.','重新测量':'Measure again','距离':'Distance'
+}))english.set(source,label);
+for(const [source,label] of Object.entries({
+ '当前模型':'Current model','导入与导出':'Import and export','选择要导出的模型':'Choose a model to export','尚无可导出的模型':'No models to export','旧版作品可在“导入与导出”中打开或另存。':'Open or save legacy works under Import and export.',
+ '模型操作':'Model actions','前移一位':'Move earlier','后移一位':'Move later','移到其他派…':'Move to shelf…','顺序已保存。':'Order saved.','移动到':'Move to','拖动模型可排序或换派，右键打开管理菜单。':'Drag to reorder or move between shelves. Right-click for more actions.','长按后拖动可排序或换派，长按后松手打开管理菜单。':'Touch and hold, then drag to organize or release for more actions.',
+ '补读建模历史':'Read construction history','正在准备工程的三维预览…':'Preparing the project preview…','从原文件夹补读贴图':'Relink textures from original folder','自动精选集':'Smart Collections','显示全部素材':'All assets','最近导入':'Recently added','相近外形':'Similar shapes',
+ '打印与 CAD':'Print & CAD','建模工程':'Native projects','带贴图':'Textured','从素材库删除':'Remove from library',
+ '雕塑与扫描':'Sculpture & scans','建筑与空间':'Architecture','家具与器物':'Furniture & objects','自然标本':'Natural forms','人物与角色':'Figures & characters','工业与构件':'Industrial parts',
+ '根据名称、说明和模型内的部件名称':'Based on names, descriptions and parts','按原生工程格式归集':'Grouped by native project format',
+ '按打印网格和 CAD 文件格式归集':'Grouped by print and CAD format','模型中含有可读取的颜色贴图':'Includes readable color textures',
+ '按导入时间排列，最多显示 12 件':'Most recent imports, up to 12 models','按预览轮廓和三轴比例归集':'Based on silhouette and proportions',
+ '模型已移除，可在首选项中撤销。':'Model removed. Undo in Preferences.',
+ '将从素材库和所有精选集中移除这件模型。磁盘原文件会保留，本次会话可在首选项中撤销。':'Remove this model from the library and all smart collections. The original file on disk is preserved. Undo in Preferences during this session.'
+}))english.set(source,label);
+for(const [source,label] of Object.entries({
+ '新建':'New','新建基础件':'New part','编辑基础件':'Edit part','关闭基础件面板':'Close part editor','编辑参数':'Edit parameters','形状':'Shape',
+ '尺寸（mm）':'Dimensions (mm)','中心坐标（mm）':'Centre (mm)','预览模型':'Preview model','保存到':'Save to','加入派库':'Add to library','保存修改':'Save changes',
+ '长方体':'Box','圆柱体':'Cylinder','管':'Tube','锥体':'Cone','角锥':'Pyramid','棱柱':'Prism','球体':'Sphere','圆环':'Torus','圆角立方体':'Rounded box','剪切立方体':'Sheared box',
+ '嵌入体':'Insert','滑块':'Slider','顶出销':'Ejector pin','拉伸杆':'Stretch rod','长度':'Length','宽度':'Width','高度':'Height','直径':'Diameter','内径':'Bore diameter',
+ '顶面直径':'Top diameter','边数':'Sides','截面直径':'Section diameter','圆角半径':'Corner radius','顶部 X 偏移':'Top X offset','顶部 Y 偏移':'Top Y offset',
+ '端部直径':'End diameter','端部厚度':'End thickness','顶部宽度':'Top width','夹持段长度':'Grip length','基础件已加入派库。':'Part added to library.',
+ '基础件参数已保存。':'Part parameters saved.','基础件已更改，请重新打开。':'This part has changed. Reopen it to edit.',
+ '请检查尺寸和中心坐标。':'Check the dimensions and centre coordinates.','内径须小于直径。':'The bore must be smaller than the outside diameter.',
+ '端部直径须大于杆身直径。':'The end diameter must exceed the shaft diameter.','端部或夹持段超过总高度。':'The ends must fit within the total height.',
+ '截面直径须小于圆环外径的一半。':'The section diameter must be less than half the outer diameter.','圆角半径超过最短边的一半。':'The corner radius exceeds half the shortest side.'
+}))english.set(source,label);
+for(const [source,label] of Object.entries({
+ '搜索名称、说明、部件或派':'Search names, descriptions, parts or shelves',
+ '待整理':'To organize','位于未分类，移入自建派后会从此处移除。':'Models in Uncategorized. Moving one to a shelf removes it from this list.',
+ '所在派':'Shelf','文件名':'File name','文件格式':'File format','模型内部名称':'Name inside model','此精选集没有匹配的模型':'No matching models in this collection',
+ '匹配模型名称、文件名、说明或模型内部名称':'Matches the model name, filename, description or a name inside the model',
+ '整理到派…':'Organize into shelf…','整理到派':'Organize into shelf','目标派':'Destination shelf','新派名称':'New shelf name',
+ '匹配 {matched} / {total} 件':'Matches: {matched} of {total}',
+ '当前筛选 {total} 件，将移动其中 {matched} 件。':'Matching models: {total}. Models to move: {matched}.',
+ '已有 {matched} 件在目标派中。':'Already in this shelf: {matched}.',
+ '只移动派库中的原件，每件保留一份。可在首选项的派库管理中一次撤销。':'Each original stays in the library as a single model. Undo the entire move in Preferences under Library management.',
+ '确认移动':'Confirm move','精选结果已更改，请重新确认。':'These results changed. Review them and confirm again.',
+ '已移动 {matched} 件，可在派库管理中撤销。':'Models moved: {matched}. Undo in Library management.',
+ '艺术参考':'Art references','扫描收藏':'Scan collection','待整理模型':'Unsorted models',' 素材':' assets'
+}))english.set(source,label);
+for(const pair of '于於 会會 筛篩 将將 个個 确確 这這 没沒'.split(' '))conversion.set(pair[0],pair[1]);
 const replacementEnglish=[...english].sort((a,b)=>b[0].length-a[0].length);
 let language='zh-CN';const records=new WeakMap(),attributes=new WeakMap();let scheduled=false;
 export const getLanguage=()=>language;
 export function translate(text){if(language==='zh-TW')return [...text].map(c=>conversion.get(c)||c).join('');if(language==='en'){const clean=text.trim(),translated=english.get(clean);if(translated)return text.replace(clean,translated);
-const exact={'＋ 导入器物':'+ Import object','导入数字模型':'Imported digital model','程序生成示意模型':'Procedural model','正在准备器物…':'Preparing object…','纹样已连续铺贴，无叠加融合。':'Pattern applied continuously without blending.','正在加载本地资源…':'Loading local assets…','已应用抛光纯铜材质。':'Polished copper applied.','已应用仿金色材质。':'Gold finish applied.','贴图已清除。':'Texture cleared.','材质已更新。':'Material updated.','已恢复模型原材质；导入贴图和参数仍保留，切换白瓷等可继续编辑。':'Original material restored. Imported textures and settings remain available.','模型缺少 UV，已改用三平面投射。':'No UVs found. Using triplanar mapping.','拖动环绕器物，或展开“材质与纹样”导入贴图。':'Drag to rotate. Open Patterns to import a texture.','已导出当前三维展品画面 PNG。':'Current view exported as PNG.','已导出 GLB，包含当前纹样、密度与材质。':'GLB exported with current patterns, density and materials.'};
-if(exact[clean])return text.replace(clean,exact[clean]);let value=text;
+let value=text;
 for(const [source,target]of replacementEnglish)if(source.length>1&&value.includes(source))value=value.split(source).join(target);
 return value;}return text;}
 function excluded(element){return element?.closest('script,style,[data-user-content],.help-body,.help-license');}

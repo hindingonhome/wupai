@@ -1,21 +1,15 @@
 # 素材来源与权利说明
 
-核对日期：2026-10-20。
+## 回归测试素材 · 罗丹《紧握的大手》
 
-## 黄铜PBR
+奥古斯特·罗丹（Auguste Rodin）的《紧握的大手》（Grande main crispée / Large Clenched Hand）为深色铜锈的青铜雕塑。剑桥大学菲茨威廉博物馆（Fitzwilliam Museum）发布了带贴图的三维扫描，并以 Creative Commons Attribution 4.0 International 许可公开模型。可依该许可使用、修改及分发扫描和本软件提供的派生文件，保留作者、来源、许可和修改说明。[馆方原始模型](https://sketchfab.com/3d-models/rodin-large-clenched-hand-0d04d12de48d4c808da65463b871ea02) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [剑桥大学作品介绍](https://www.cam.ac.uk/stories/human-touch-fitzwilliam-museum)
 
-名称：Brass by Share Textures。资源页：https://cc0-textures.com/t/st-brass 。源作者说明：https://www.sharetextures.com/about 。下载来源：https://download.cc0-textures.com/st/brass-4K.zip 。
+物派从馆方模型的公开归档取得原始 GLB，合并网格、简化至 57,000 个三角面、调整单位，保留原有 UV、颜色图及金属度与粗糙度贴图。此前示例所用的 GLB、USDZ 和模型缩略图均由该扫描派生。仓库保留相关文件用于开发测试。[公开文件归档](https://doi.org/10.5281/zenodo.21567671)
 
-原获取记录标注CC0 / No Copyright。许可原文：https://creativecommons.org/publicdomain/zero/1.0/ 。该许可独立适用于对应黄铜纹理，允许商业使用、修改与再分发。本地使用color、normal、roughness、metalness四图的缩小版本。
+归档使用原始文件 0d04d12de48d4c808da65463b871ea02.glb，已核对归档发布的 MD5 f0f6a2edf8f238081485f93ae253e8da。测试 GLB 中两张 1024 × 1024 的贴图与原扫描解码后的像素逐一一致。完整许可见仓库 licenses/CC-BY-4.0.txt。
 
-## 项目提供的模型、纹样与环境
+## 项目提供的环境与品牌
 
-器物及水果模型、原始纹样、配色与环境HDR为项目提供资源。除独立标明的第三方许可外，不授予对外再分发或商业利用权限，仅限个人体验。导出或转换格式不会使受限资源变为CC0。商业用途联系CHAMBER：97101yy@gmail.com，最终以相应权利人的书面授权为准。
+显示用环境光文件以及应用图标、启动画面由项目提供。项目素材适用项目许可，第三方扫描继续按其独立许可使用。使用者自行导入的模型及艺术资料由各自权利人授权。
 
-## 品牌字形
-
-源泉圆体GenSen Rounded 2 TW Bold，SIL Open Font License 1.1。图标与字标使用轮廓，许可随包提供，仓库中见licenses/GenSen-OFL.txt，发行包内见Licenses/GenSen-OFL.txt。品牌商标或软件名称的使用不因字体许可自动获得授权。
-
-历史开发中试用的场馆资源不属于当前发行包的器物功能，不能将其许可误认为内置模型和纹样的通用许可。
-
-圆形盘子为用户本轮提供的模型。开发源文件为source-models/round-plate-original.glb；assets/plate.glb为只拆分顶底材质与重排顶面UV的派生文件，保留原拓扑。沿用项目提供资源的体验与商业授权边界。
+“物派”字标采用源泉圆体 GenSen Rounded 2 TW Bold 的字形轮廓，按 SIL Open Font License 1.1 授权。许可随包提供，仓库中见 licenses/GenSen-OFL.txt，平台包内见 Licenses/GenSen-OFL.txt。

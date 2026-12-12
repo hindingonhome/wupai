@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">物派</string>
-    <string name="title_activity_main">物派</string>
+    <string name="app_name">物派-素材管理软件</string>
+    <string name="title_activity_main">物派-素材管理软件</string>
     <string name="package_name">cn.chamber.qiwuzhijian</string>
     <string name="custom_url_scheme">cn.chamber.qiwuzhijian</string>
 </resources>

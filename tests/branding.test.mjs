@@ -1,15 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-test('approved Wupai icon is centered enlarged vector lettering, without system font dependence',async()=>{
- const metrics=JSON.parse(await readFile('assets/branding/metrics.json','utf8'));
- assert.equal(metrics.name,'物派');assert.equal(metrics.font,'GenSen Rounded 2 TW Bold');
- assert.equal(metrics.glyphSize,174);assert.deepEqual(metrics.center,[128,128]);
- const icon=await readFile('assets/branding/icon.svg','utf8');assert.ok(icon.includes('#e8d5b6'));assert.ok(!/<text|font-family/.test(icon));
- const html=await readFile('index.html','utf8');assert.ok(html.includes('<title>物派'));assert.ok(html.includes('assets/branding/icon.svg'));assert.ok(html.includes('assets/branding/wordmark.svg'));
+import inlineBranding from '../scripts/inline-branding.cjs';
+
+test('the launcher uses the approved stone and glass artwork and the font attribution belongs to the wordmark', async () => {
+  const icon = await readFile('assets/branding/icon.svg', 'utf8');
+  assert.match(icon, /<path id="stone"/);
+  assert.match(icon, /<path id="glass"/);
+  assert.doesNotMatch(icon, /<text|font-family/);
+  const attribution = JSON.parse(await readFile('assets/branding/metrics.json', 'utf8'));
+  assert.equal(attribution.asset, 'wordmark.svg');
+  assert.equal(attribution.font, 'GenSen Rounded 2 TW Bold');
 });
-test('Android visible branding changes while its update identity remains stable',async()=>{
- const config=JSON.parse(await readFile('capacitor.config.json','utf8'));assert.equal(config.appName,'物派');assert.equal(config.appId,'cn.chamber.qiwuzhijian');
- const native=await readFile('android/app/src/main/res/values/strings.xml','utf8');assert.ok(native.includes('name="app_name">物派'));
- const styles=await readFile('android/app/src/main/res/values/styles.xml','utf8');assert.ok(styles.includes('@drawable/wupai_icon'));assert.ok(!styles.includes('qiwu_icon'));
+
+test('the navigation shows the app symbol beside the outlined wordmark in the web and offline versions', async () => {
+  const html = await readFile('index.html', 'utf8');
+  const identity = html.match(/<a class="identity"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
+  assert.match(identity, /src="assets\/branding\/icon\.svg"/);
+  assert.match(identity, /src="assets\/branding\/wordmark\.svg"/);
+  const offlineIdentity = inlineBranding(identity, '.');
+  assert.match(offlineIdentity, /src="data:image\/svg\+xml;base64,/);
+  assert.doesNotMatch(offlineIdentity, /src="assets\//);
+  assert.ok(html.includes('<title>物派-素材管理软件'));
+  assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="assets/branding/icon-180.png"'));
+  assert.ok(html.includes('class="startup-stone" src="assets/branding/startup-stone.png"'));
+
+  const wordmark = await readFile('assets/branding/wordmark.svg', 'utf8');
+  assert.match(wordmark, /<path\s/);
+  assert.doesNotMatch(wordmark, /<text|font-family/);
+});
+
+test('Android launches with the adaptive mark and displays the separate stone artwork during startup', async () => {
+  const config = JSON.parse(await readFile('capacitor.config.json', 'utf8'));
+  assert.equal(config.appName, '物派-素材管理软件');
+  assert.equal(config.appId, 'cn.chamber.qiwuzhijian');
+  const native = await readFile('android/app/src/main/res/values/strings.xml', 'utf8');
+  assert.match(native, /name="app_name">物派-素材管理软件</);
+
+  const manifest = await readFile('android/app/src/main/AndroidManifest.xml', 'utf8');
+  assert.match(manifest, /android:icon="@mipmap\/wupai_icon"/);
+  assert.match(manifest, /android:roundIcon="@mipmap\/wupai_icon"/);
+  const res = 'android/app/src/main/res';
+  const launcher = await readFile(res + '/mipmap-anydpi-v26/wupai_icon.xml', 'utf8');
+  assert.match(launcher, /<foreground[^>]*android:drawable="@drawable\/wupai_icon"/);
+  const styles = await readFile(res + '/values/styles.xml', 'utf8');
+  assert.match(styles, /windowSplashScreenAnimatedIcon">@drawable\/startup_stone</);
 });

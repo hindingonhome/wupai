@@ -3,9 +3,9 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@drawable/wupai_icon"
+        android:icon="@mipmap/wupai_icon"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/wupai_icon"
+        android:roundIcon="@mipmap/wupai_icon"
         android:hardwareAccelerated="true"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">

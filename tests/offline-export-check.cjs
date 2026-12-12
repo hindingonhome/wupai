@@ -1,3 +1,50 @@
-const {choosePattern}=require('./pattern-controls.cjs');
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
-(async()=>{const b=await chromium.launch({...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{}),headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{for(const mobile of [false,true]){const context=await b.newContext({offline:true,hasTouch:mobile,isMobile:mobile,viewport:mobile?{width:390,height:844}:{width:1280,height:980}}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300));});await p.goto(pathToFileURL(path.resolve(''+(mobile?'物派-Safari离线版.html':'物派-离线版.html'))).href);await p.waitForFunction(()=>document.querySelector('#loading').hidden);assert.equal(await p.locator('.quick-patterns [data-friend]:visible').count(),0);assert.equal(await p.locator('.quick-patterns .swatch:visible').count(),5);assert.equal(await p.locator('.quick-patterns [data-vase-profile=mango]').getAttribute('aria-pressed'),'true');await p.locator('#fruit-toggle').click();await p.locator('[data-kind=apple]').click();await p.waitForFunction(()=>document.querySelector('#loading').hidden);await choosePattern(p,'apple-production');await p.waitForTimeout(400);await p.locator('#capture').click();let event=p.waitForEvent('download',{timeout:60000});await p.locator('#export-model').click();let download=await event;assert.ok(download.suggestedFilename().endsWith('.glb'));let file=await download.path();const data=fs.readFileSync(file);assert.equal(data.readUInt32LE(0),0x46546c67);const json=JSON.parse(data.subarray(20,20+data.readUInt32LE(12)).toString());assert.ok(json.images.length>=2);assert.ok(![...json.buffers,...json.images].some(i=>i.uri));await p.locator('#capture').click();event=p.waitForEvent('download');await p.locator('#export-menu button').first().click();download=await event;assert.ok(download.suggestedFilename().endsWith('.png'));assert.equal((fs.readFileSync(await download.path())).readUInt32BE(0),0x89504e47);assert.deepEqual(errors,[]);console.log((mobile?'MOBILE':'DESKTOP')+'_OFFLINE_GLB_PNG_DOWNLOAD_PASS '+data.length);await context.close();}}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { previewPart } = require('./preview-part.cjs');
+
+async function readDownload(page, button, suffix) {
+  const pending = page.waitForEvent('download', { timeout:60000 });
+  await page.locator(button).click();
+  const download = await pending;
+  assert.ok(download.suggestedFilename().endsWith(suffix));
+  return fs.readFile(await download.path());
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    ...(process.env.PLAYWRIGHT_CHANNEL ? { channel:process.env.PLAYWRIGHT_CHANNEL } : {}),
+    headless:true, args:['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+  });
+  try {
+    for (const mobile of [false, true]) {
+      const context = await browser.newContext({ offline:true, hasTouch:mobile, isMobile:mobile,
+        viewport:mobile ? { width:390, height:844 } : { width:1280, height:980 } });
+      const page = await context.newPage(), errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+      await page.goto(pathToFileURL(path.resolve(mobile ? '物派-Safari离线版.html' : '物派-离线版.html')).href);
+      await page.waitForFunction(() => document.querySelector('#empty-new-part')?.onclick);
+      assert.ok(await page.locator('#library-home').isVisible());
+      assert.equal(await page.locator('#built-in-objects,#empty-examples').count(),0);
+      const embeddedModels=await page.evaluate(()=>Object.getOwnPropertyNames(globalThis.MUSEUM_ASSETS).filter(key=>key.endsWith('.glb')));
+      assert.deepEqual(embeddedModels,[]);
+      await page.locator('#empty-new-part').click();
+      await previewPart(page,'torus');
+      await require('./desktop-library-flow.cjs').openExport(page);
+      const glb = await readDownload(page, '#export-model', '.glb');
+      assert.equal(glb.readUInt32LE(0), 0x46546c67);
+      const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
+      assert.ok(json.meshes.length && json.materials.length);
+      assert.ok(![...json.buffers,...(json.images || [])].some(item => item.uri));
+      await page.locator('#export-image').waitFor();
+      const png = await readDownload(page, '#export-image', '.png');
+      assert.equal(png.readUInt32BE(0), 0x89504e47);
+      assert.deepEqual(errors, []);
+      console.log((mobile ? 'MOBILE' : 'DESKTOP') + '_OFFLINE_LIBRARY_GLB_PNG_DOWNLOAD_PASS', glb.length);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

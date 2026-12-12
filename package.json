@@ -1,9 +1,9 @@
 {
   "name": "wupai",
-  "version": "1.2.2",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "物派 · 离线三维器物、纹样与铜漆材质工作室",
+  "description": "物派-素材管理软件 · 本地三维模型整理、预览、测量与导出",
   "author": "CHAMBER <97101yy@gmail.com>",
   "license": "UNLICENSED",
   "engines": {
@@ -32,9 +32,10 @@
     "electron-builder": "26.15.3",
     "esbuild": "0.25.11",
     "playwright": "1.62.1",
+    "resedit": "1.7.2",
     "yazl": "3.3.1"
   },
-  "productName": "物派",
+  "productName": "物派-素材管理软件",
   "main": "desktop/main.cjs",
   "desktopName": "wupai.desktop"
 }

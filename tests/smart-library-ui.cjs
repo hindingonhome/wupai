@@ -1,0 +1,111 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+async function checkFiling(browser){
+ const page=await browser.newPage({viewport:{width:320,height:740}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const url=process.env.WUPAI_TEST_URL||'http://127.0.0.1:8765';
+ await page.goto(url);
+ await page.waitForFunction(()=>document.querySelector('#fruit-file')?.onchange);
+ await page.evaluate(async()=>{
+   const {CollectionStore,UNCATEGORIZED}=await import('./collection-store.mjs');
+   const store=await new CollectionStore().open();
+   const collections=[{id:'existing',name:'模型名称'},{id:'empty',name:'Empty target'}];
+   const models=Array.from({length:29},(_,i)=>({
+     id:'m'+i,collectionId:i===28?'existing':UNCATEGORIZED,name:'Archived '+i,filename:'source'+i+'.skp',
+     description:i===27?'other':'BATCH',blob:new Blob(['source'+i]),archivedOnly:true
+   }));
+   await store.restore({version:1,collections,models});
+ });
+ await page.reload();
+ const album=id=>page.locator('[data-album="'+id+'"]'),action=page.locator('#file-smart-results'),query=page.locator('#library-search');
+ const dialog=page.locator('dialog.album-file-dialog'),target=dialog.locator('select'),newName=dialog.locator('input'),confirm=dialog.locator('button[type=submit]');
+ const count=page.locator('#smart-result-count'),language=lang=>page.evaluate(async l=>(await import('./i18n.mjs')).setLanguage(l),lang);
+ const state=()=>page.evaluate(async()=>{
+   const {CollectionStore}=await import('./collection-store.mjs');
+   const {state}=await new CollectionStore().open();
+   return {shelves:state.collections,models:await Promise.all(state.models.map(async m=>[m.id,m.collectionId,await m.blob.text()]))};
+ });
+ await album('unsorted').click();
+ await query.fill('BATCH');
+ assert.match(await count.innerText(),/27 \/ 28/);
+ assert.equal(await page.locator('#smart-grid .imported-model').count(),24);
+ await query.fill('no-such-asset');
+ assert.equal(await action.isVisible(),false);
+ assert.ok(await page.locator('.shelf-no-results').isVisible());
+ await query.fill('batch');
+ await album('project').click();
+ await language('en');
+ assert.equal(await count.innerText(),'Matches: 28 of 29');
+ await action.click();
+ await target.selectOption('existing');
+ assert.equal(await dialog.locator('[role=status]').innerText(),'Matching models: 28. Models to move: 27. Already in this shelf: 1.');
+ assert.equal(await target.locator('option[value=existing]').textContent(),'模型名称');
+ const box=await dialog.boundingBox();assert.ok(box.x>=0 && box.x+box.width<=321);
+ await dialog.locator('button[type=button]').click();
+ const before=await state();
+ await action.click();await target.selectOption('empty');await confirm.click();
+ await page.waitForFunction(()=>document.querySelectorAll('#smart-grid .personal-model[data-collection-id=empty]').length===24);
+ const moved=await state();
+ assert.equal(moved.models.filter(([,shelf])=>shelf==='empty').length,28);
+ assert.deepEqual(moved.models.map(([id,,data])=>[id,data]),before.models.map(([id,,data])=>[id,data]));
+ await action.click();await target.selectOption('empty');assert.equal(await confirm.isDisabled(),true);await page.keyboard.press('Escape');
+ await page.locator('#preferences-undo').evaluate(b=>b.click());
+ await page.waitForFunction(()=>document.querySelector('#smart-grid .personal-model[data-collection-id="default:uncategorized"]'));
+ assert.deepEqual(await state(),before);
+ await language('zh-TW');await album('unsorted').click();await action.click();
+ await target.selectOption('');await newName.fill('  ');assert.equal(await confirm.isDisabled(),true);
+ await newName.fill('派庫 test');assert.equal(await confirm.innerText(),'確認移動');await confirm.click();
+ await page.waitForFunction(()=>document.querySelector('#smart-result-count').textContent.includes('0 / 1'));
+ const filed=await state();const id=filed.shelves.find(c=>c.name==='派庫 test').id;
+ assert.equal(filed.models.filter(([,shelf])=>shelf===id).length,27);
+ await query.fill('');await action.click();await target.selectOption(id);await confirm.click();
+ await album('unsorted').waitFor({state:'detached'});
+ await page.reload();await album('project').click();
+ await query.fill('派庫 test');assert.match(await count.innerText(),/28 \/ 29/);
+ assert.equal(await page.locator('#smart-grid .album-model-detail').first().innerText(),'所在派 · 派庫 test\n文件格式 · SKP');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.deepEqual(errors,[]);await page.close();
+}
+(async()=>{
+ const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'msedge',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:860}}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(process.env.WUPAI_TEST_URL||'http://127.0.0.1:8765');
+  await page.waitForFunction(()=>document.querySelector('#fruit-file')?.onchange);
+  const file=await fs.readFile('assets/rodin-hand.glb');
+  const blank=Buffer.from('o DiningChair03\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n');
+  await page.locator('#fruit-file').setInputFiles([{name:'雕塑-01.glb',mimeType:'model/gltf-binary',buffer:file},{name:'雕塑-02.glb',mimeType:'model/gltf-binary',buffer:file},{name:'0008.obj',mimeType:'application/octet-stream',buffer:blank}]);
+  await page.waitForFunction(()=>document.querySelectorAll('#fruit-library [data-model-id]').length===3);
+  const album=id=>page.locator('#smart-album-list [data-album="'+id+'"]');
+  await album('textures').click();assert.equal(await page.locator('#smart-grid [data-model-id]').count(),2);
+  await page.locator('#library-search').fill('02');assert.equal(await page.locator('#smart-grid [data-model-id]').count(),1);
+  await page.locator('#library-search').fill('');
+  await album('subject-家具与器物').click();
+  assert.deepEqual(await page.locator('#smart-grid [data-model-id]').allTextContents(),['0008']);
+  assert.match(await page.locator('#smart-grid .album-model-detail').innerText(),/模型内部名称 · DiningChair03/);
+  await page.locator('#smart-grid .imported-model').click({button:'right'});
+  await page.getByRole('menuitem',{name:'从素材库删除'}).click();
+  await page.locator('dialog').getByRole('button',{name:'取消'}).click();
+  assert.equal(await page.locator('#smart-grid .imported-model').count(),1);
+  await page.locator('#smart-grid .imported-model').click({button:'right'});
+  await page.getByRole('menuitem',{name:'从素材库删除'}).click();
+  await page.locator('dialog').getByRole('button',{name:'确认删除'}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('#fruit-library [data-model-id]').length===2);
+  await page.locator('#view-toggle').click();
+  await page.locator('#preferences-undo').evaluate(b=>b.click());
+  await page.waitForFunction(()=>document.querySelectorAll('#fruit-library [data-model-id]').length===3);
+  await page.reload();await album('textures').waitFor();
+  assert.ok(await page.locator('#smart-album-list [data-album^="shape-"]').count());
+  await page.evaluate(async()=>{await Promise.allSettled(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished));});
+  await page.screenshot({animations:'disabled',path:'verification/smart-library-desktop.png'});
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await album('textures').click();await page.locator('#smart-grid .imported-model').first().focus();
+  await page.keyboard.press('Shift+F10');await page.getByRole('menuitem',{name:'从素材库删除'}).click();
+  assert.ok(await page.locator('dialog.confirm-dialog[open]').isVisible());assert.deepEqual(errors,[]);
+  await checkFiling(browser);
+  console.log('SMART_COLLECTIONS_ACTUAL_TEXTURES_PART_NAMES_SILHOUETTE_FILTER_DELETE_UNDO_PASS');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

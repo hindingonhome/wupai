@@ -1,6 +1,14 @@
-import {artifactById} from './artifact-library.mjs';
-import {FRUIT_PROFILES} from './fruit-profiles.mjs';
-import {SURFACE_PALETTES} from './surface-palette.mjs';
+import {legacyDescriptor} from './legacy-work.mjs';
+// The v1 file format needs only stable identifiers, not the retired rendering data.
+const legacyProfiles=new Set([
+ 'dragonfruit','mango','pear','apple','apple-green','watermelon','persimmon',
+ 'banana','banana2','strawberry','lychee','peach','banana-blue',
+ 'dragonfruit-production','mango-production','apple-production','apple-green-production',
+ 'watermelon-production','persimmon-production','banana-production','grape-production',
+ 'lychee-production','pomegranate-production','pear-production','strawberry-production',
+ 'peach-production','banana2-production'
+]);
+const legacyPalettes=new Set(['original','warm','cool','soft']);
 const magic='WUPWORK1',assetLimits={model:100*1024*1024,texture:30*1024*1024,source:30*1024*1024};
 const text=(s,max)=>typeof s==='string'&&s.trim().length>0&&s.length<=max;
 const finite=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
@@ -8,15 +16,15 @@ export const DESIGN_SETTING_KEYS=Object.freeze(['repeat','angle','offsetX','offs
 export function validateWork(input){
  if(!input||input.schemaVersion!==1||!text(input.id,100)||!/^[\w-]+$/.test(input.id)||!text(input.name,120)||!finite(input.updatedAt,0,1e16))throw Error('作品格式或版本不支持');
  const object=input.object;if(!object||!text(object.name,120)||typeof object.description!=='string'||object.description.length>2000)throw Error('作品器物资料无效');
- const custom=/^custom:[\w-]{1,80}$/.test(object.id);if(!custom&&!artifactById(object.id))throw Error('作品器物不存在');
+ const custom=/^custom:[\w-]{1,80}$/.test(object.id);if(!custom&&!legacyDescriptor(object.id))throw Error('作品器物不存在');
  const assets={};for(const key of Object.keys(assetLimits)){const value=input.assets?.[key];if(value!==undefined){if(!(value instanceof Blob)||!value.size||value.size>assetLimits[key])throw Error('作品素材大小无效');assets[key]=value;}}
  if(custom&&(!assets.model||!text(object.filename,240)||! /\.(glb|gltf|stl)$/i.test(object.filename)))throw Error('作品缺少完整模型文件');
  const surface=input.surface,s=surface?.settings;if(!surface||!text(surface.id,400)||!s)throw Error('作品纹样无效');
- if(!['orange','lacquer','copper','gold','none','apple-green','production','production-green'].includes(surface.id)&&!surface.id.startsWith('custom:')&&!(surface.id.startsWith('vase-profile:')&&FRUIT_PROFILES[surface.id.slice(13)]))throw Error('作品纹样类型不支持');
+ if(!['orange','lacquer','copper','gold','none','apple-green','production','production-green'].includes(surface.id)&&!surface.id.startsWith('custom:')&&!(surface.id.startsWith('vase-profile:')&&legacyProfiles.has(surface.id.slice(13))))throw Error('作品纹样类型不支持');
  for(const [key,min,max]of [['repeat',1,10],['angle',0,270],['offsetX',-1,1],['offsetY',-1,1],['roughness',.05,1],['metalness',0,1]])if(!finite(s[key],min,max))throw Error('作品参数超出范围');
- if(!/^#[0-9a-f]{6}$/i.test(s.color)||!['uv','triplanar'].includes(s.projection)||!SURFACE_PALETTES.some(p=>p.id===(s.paletteId||'original')))throw Error('作品表面参数无效');
+ if(!/^#[0-9a-f]{6}$/i.test(s.color)||!['uv','triplanar'].includes(s.projection)||!legacyPalettes.has(s.paletteId||'original'))throw Error('作品表面参数无效');
  for(const key of ['original','solid','fruitFlow','mangoLacquer','lacquerVase'])if(typeof s[key]!=='boolean')throw Error('作品材质状态无效');
- for(const key of ['fruitProfile','vaseProfile'])if(s[key]!=null&&!FRUIT_PROFILES[s[key]])throw Error('作品配色不存在');
+ for(const key of ['fruitProfile','vaseProfile'])if(s[key]!=null&&!legacyProfiles.has(s[key]))throw Error('作品配色不存在');
  if((s.mangoLacquer||s.lacquerVase||surface.id.startsWith('custom:'))&&!assets.texture&&!s.original&&!s.solid&&!s.fruitFlow)throw Error('作品缺少纹理图片');
  const settings=Object.fromEntries(DESIGN_SETTING_KEYS.filter(k=>s[k]!==undefined).map(k=>[k,s[k]]));settings.paletteId??='original';
  let view;if(input.view){const v=input.view;view={};for(const [key,length]of [['camera',3],['target',3],['objectQuaternion',4],['spinQuaternion',4]]){if(!Array.isArray(v[key])||v[key].length!==length||!v[key].every(n=>finite(n,-100,100)))throw Error('作品视角参数无效');view[key]=[...v[key]];if(length===4&&Math.abs(Math.hypot(...v[key])-1)>.02)throw Error('作品旋转参数无效');}const light=v.lighting;view.lighting={};for(const [key,min,max]of [['brightness',.65,1.6],['fill',.35,2],['direction',-180,180],['height',-35,45]]){if(!finite(light?.[key],min,max))throw Error('作品灯光参数无效');view.lighting[key]=light[key];}if(!finite(v.speed,.03,.65)||typeof v.autoSpin!=='boolean')throw Error('作品播放参数无效');view.speed=v.speed;view.autoSpin=v.autoSpin;}
