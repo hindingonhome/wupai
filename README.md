@@ -1,6 +1,8 @@
-<p align="center"><img src="assets/branding/icon.png" width="96" alt="物派图标"></p>
+<p align="center"><img src="source/assets/branding/icon.png" width="96" alt="物派图标"></p>
 <h1 align="center">物派-素材管理软件</h1>
 <p align="center">在本机整理三维模型，查看原始材质、测量尺寸，直接发送到 Blender。</p>
+
+<p align="center"><a href="https://github.com/hindingonhome/wupai/releases/tag/V2.0.0">下载最新版</a> · <a href="source/PRODUCT_README.md">使用手册</a> · <a href="source/CHANGELOG.md">更新日志</a> · <a href="source/SUPPORT.md">反馈问题</a></p>
 
 ## 选择版本
 
@@ -22,7 +24,7 @@
 
 ## 从下载的模型开始
 
-![素材库中的四件自建基础件和自动精选集](docs/images/model-library.png)
+![素材库中的四件自建基础件和自动精选集](source/docs/images/model-library.png)
 
 图中四件模型用“新建”生成。首次打开时，素材库为空。
 
@@ -36,18 +38,18 @@
 
 ## 格式与迁移
 
-常见网格、扫描和 CAD 文件可直接预览。MAX、MA、MB、ZTL 和 ZPR 依赖工程中可读取的静态几何。部分工程只能保存原件与封面，可关联同一作品的通用网格用于预览和转换。具体格式、大小限制和本机辅助读取条件见[使用手册](PRODUCT_README.md)。
+常见网格、扫描和 CAD 文件可直接预览。MAX、MA、MB、ZTL 和 ZPR 依赖工程中可读取的静态几何。部分工程只能保存原件与封面，可关联同一作品的通用网格用于预览和转换。具体格式、大小限制和本机辅助读取条件见[使用手册](source/PRODUCT_README.md)。
 
-从经典版升级时，请在旧版分别备份派库和作品，保留需要的旧版离线 HTML。2.0 可找回兼容 `.wupai-work` 中的原模型，纹样编辑请继续使用经典版。[V2.0.0 更新说明](docs/releases/V2.0.0.md) · [历版更新日志](CHANGELOG.md)
+从经典版升级时，请在旧版分别备份派库和作品，保留需要的旧版离线 HTML。2.0 可找回兼容 `.wupai-work` 中的原模型，纹样编辑请继续使用经典版。[V2.0.0 更新说明](source/docs/releases/V2.0.0.md) · [历版更新日志](source/CHANGELOG.md)
 
 ## 使用与维护
 
-[栏目与基础件](docs/ADDING-SERIES.md) · [隐私与本地数据](docs/PRIVACY.md) · [支持与反馈](SUPPORT.md) · [构建与发布](docs/RELEASING.md)
+[栏目与基础件](source/docs/ADDING-SERIES.md) · [隐私与本地数据](source/docs/PRIVACY.md) · [支持与反馈](source/SUPPORT.md) · [构建与发布](source/docs/RELEASING.md)
 
-本地开发使用 Node.js 24 或更高版本及 npm。依次运行 `npm ci` 和 `npm start`，访问 `http://127.0.0.1:8765`。单元测试运行 `npm test`。浏览器测试需准备 Playwright Chromium 或 Windows 上的 Edge，再运行 `npm run test:browser`。
+进入 [源码目录](source) 后再运行开发命令。执行 `cd source`，使用 Node.js 24 或更高版本及 npm。依次运行 `npm ci` 和 `npm start`，访问 `http://127.0.0.1:8765`。单元测试运行 `npm test`。浏览器测试需准备 Playwright Chromium 或 Windows 上的 Edge，再运行 `npm run test:browser`。
 
 ## 许可
 
-物派软件供个人非商业使用，商业使用须事先取得 CHAMBER 书面授权。自行导入的文件由各自权利人授权，仓库中的回归测试扫描另有独立许可。[软件许可](LICENSE) · [商业授权](docs/COMMERCIAL-LICENSE.md) · [素材来源](assets/ASSET_LICENSES.md) · [第三方声明](THIRD_PARTY_LICENSE.txt)
+物派软件供个人非商业使用，商业使用须事先取得 CHAMBER 书面授权。自行导入的文件由各自权利人授权，仓库中的回归测试扫描另有独立许可。[软件许可](LICENSE) · [商业授权](source/docs/COMMERCIAL-LICENSE.md) · [素材来源](source/assets/ASSET_LICENSES.md) · [第三方声明](source/THIRD_PARTY_LICENSE.txt)
 
 Copyright © 2026 CHAMBER · 97101yy@gmail.com · All rights reserved.

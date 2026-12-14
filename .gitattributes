@@ -6,15 +6,15 @@
 *.sh text eol=lf
 *.py text eol=lf
 *.md text eol=lf
-android/gradlew text eol=lf
+source/android/gradlew text eol=lf
 *.glb binary
 *.usdz binary
 *.hdr binary
 *.pdf binary
 *.gz binary
-vendor/** -whitespace
-desktop/max-reader/io_scene_max/** -whitespace
-tests/fixtures/*.ma -whitespace
+source/vendor/** -whitespace
+source/desktop/max-reader/io_scene_max/** -whitespace
+source/tests/fixtures/*.ma -whitespace
 *.mb binary
 *.wasm binary
 *.woff2 binary

@@ -4,7 +4,7 @@
 
 ## 换电脑继续
 
-克隆完整仓库，保留源码、assets、vendor、android 和 release-assets，不是只复制 Markdown。运行 `npm ci`，用 Codex 打开整个目录，先阅读 AGENTS.md。不要只编辑生成的 HTML。
+克隆完整仓库，保留源码、assets、vendor、android 和 release-assets，不是只复制 Markdown。先阅读仓库根目录的 AGENTS.md。执行 `cd source` 进入工程目录，再运行 `npm ci`。以下构建命令均在 source 中运行。不要只编辑生成的 HTML。
 
 ## 更新版本
 

@@ -8,6 +8,9 @@ permissions:
 concurrency:
   group: release-main
   cancel-in-progress: false
+defaults:
+  run:
+    working-directory: source
 jobs:
   desktop:
     strategy:
@@ -26,6 +29,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: source/package-lock.json
       - run: npm ci
       - run: node node_modules/electron/install.js
       - run: npm test
@@ -66,8 +70,8 @@ jobs:
           name: wupai-native-${{ matrix.target }}
           if-no-files-found: error
           path: |
-            desktop-output/*-Windows.exe
-            desktop-output/*-Linux.AppImage
+            source/desktop-output/*-Windows.exe
+            source/desktop-output/*-Linux.AppImage
           retention-days: 14
   android:
     runs-on: ubuntu-24.04
@@ -78,6 +82,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: source/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -97,7 +102,7 @@ jobs:
           printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/wupai-release.jks"
           chmod 600 "$RUNNER_TEMP/wupai-release.jks"
       - name: Build signed Android app
-        working-directory: android
+        working-directory: source/android
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/wupai-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -113,7 +118,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: wupai-native-Android
-          path: .release-work/*-Android.apk
+          path: source/.release-work/*-Android.apk
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
@@ -129,6 +134,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: source/package-lock.json
       - run: npm ci
       - run: node scripts/prepare-help.cjs
       - run: npx playwright install --with-deps chromium
@@ -140,7 +146,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: wupai-native-Offline
-          path: .release-work/*-Offline.html
+          path: source/.release-work/*-Offline.html
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
@@ -156,14 +162,16 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: source/package-lock.json
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
           pattern: wupai-native-*
           merge-multiple: true
-          path: .release-work
+          path: source/.release-work
       - name: Assemble platform downloads
         run: |
+          cmp ../LICENSE LICENSE
           npm run package:platforms
           node scripts/checksums.mjs
           python3 scripts/verify-platforms.py
@@ -171,7 +179,7 @@ jobs:
         with:
           name: wupai-release
           if-no-files-found: error
-          path: dist/*/*
+          path: source/dist/*/*
           retention-days: 14
       - name: Publish a new version only
         env:
